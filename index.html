@@ -1,0 +1,1606 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Beer Game – Prototipo navegable</title>
+<style>
+:root{--azul:#1f3864;--azul2:#2f5597;--gris:#f3f5f9;--borde:#d5dbe6;--txt:#1d2433;--ok:#1a7f4b;--warn:#b25e00;--mal:#c0262d;--c1:#0072B2;--c2:#D55E00;--c3:#009E73;--c4:#CC79A7}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--txt);background:var(--gris);font-size:15px;line-height:1.4}
+header.top{background:var(--azul);color:#fff;padding:10px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+header.top h1{font-size:18px;margin:0}
+.chip{background:rgba(255,255,255,.15);border-radius:99px;padding:3px 10px;font-size:12px}
+.chip.ok{background:#1a7f4b}.chip.loc{background:#b25e00}
+main{max-width:1180px;margin:0 auto;padding:16px 14px 90px}
+body.demo-open main{padding-bottom:420px}
+h2{margin:6px 0 12px;font-size:20px}h3{margin:14px 0 8px;font-size:16px}
+.card{background:#fff;border:1px solid var(--borde);border-radius:10px;padding:14px;margin-bottom:14px}
+.grid{display:grid;gap:12px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sp{justify-content:space-between}
+.btn{border:1px solid var(--azul2);background:var(--azul2);color:#fff;border-radius:7px;padding:7px 12px;font-size:14px;cursor:pointer}
+.btn:hover{filter:brightness(1.1)}
+.btn.sec{background:#fff;color:var(--azul2)}
+.btn.mal{background:var(--mal);border-color:var(--mal)}
+.btn.ok{background:var(--ok);border-color:var(--ok)}
+.btn.mini{padding:3px 8px;font-size:12px}
+.btn[disabled]{opacity:.45;cursor:not-allowed;filter:none}
+input,select{font:inherit;padding:6px 8px;border:1px solid var(--borde);border-radius:6px;background:#fff;max-width:100%}
+input[disabled],select[disabled]{background:#eceff4}
+label{display:block;font-size:13px;color:#46506a;margin:6px 0 2px}
+.badge{display:inline-block;border-radius:99px;padding:2px 9px;font-size:12px;font-weight:600;color:#fff}
+.b-lobby{background:#6b7a99}.b-en_curso{background:var(--ok)}.b-pausada{background:var(--warn)}.b-finalizada{background:#444}
+.muted{color:#6b7488;font-size:13px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border-bottom:1px solid var(--borde);padding:5px 7px;text-align:right}
+th:first-child,td:first-child,td.l,th.l{text-align:left}
+th{background:#eef1f7;position:sticky;top:0}
+.scroll{overflow:auto;max-height:340px;border:1px solid var(--borde);border-radius:8px}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0}
+.tab{padding:7px 12px;border:1px solid var(--borde);background:#fff;border-radius:7px 7px 0 0;cursor:pointer;font-size:14px}
+.tab.on{background:var(--azul2);color:#fff;border-color:var(--azul2)}
+.stat{background:#fff;border:1px solid var(--borde);border-radius:10px;padding:10px}
+.stat .v{font-size:26px;font-weight:700}
+.stat .n{font-size:12px;color:#5a647c}
+.delta{font-size:12px;margin-left:6px}
+.alerta{background:#fdecea;border:2px solid var(--mal);color:#7a1217;border-radius:8px;padding:8px 10px;font-weight:600}
+.aviso{background:#fff6e0;border:1px solid #e6b94d;border-radius:8px;padding:8px 10px;margin:8px 0}
+.info{background:#e8f1fc;border:1px solid #9bbbe6;border-radius:8px;padding:8px 10px;margin:8px 0}
+.errs{background:#fdecea;border:1px solid var(--mal);border-radius:8px;padding:8px 12px;margin:8px 0}
+.cadena{display:flex;flex-wrap:wrap;align-items:stretch;gap:6px;justify-content:center}
+.nodo{min-width:140px;flex:1;border:2px solid var(--borde);border-radius:10px;padding:10px;text-align:center;background:#fff}
+.nodo.libre{border-style:dashed;cursor:pointer}.nodo.libre:hover{border-color:var(--azul2)}
+.nodo.mio{border-color:var(--ok);background:#effaf3}
+.nodo.bot{background:#f1f1f1}
+.flecha{align-self:center;font-size:12px;color:#5a647c;text-align:center}
+.overlay{position:fixed;inset:0;background:rgba(20,28,48,.6);display:flex;align-items:center;justify-content:center;z-index:50;padding:12px}
+.modal{background:#fff;border-radius:12px;max-width:760px;width:100%;max-height:88vh;overflow:auto;padding:16px}
+.pausa{position:fixed;inset:0;background:rgba(40,30,0,.78);z-index:40;display:flex;align-items:center;justify-content:center;color:#fff;font-size:24px;text-align:center;padding:20px}
+#toasts{position:fixed;left:50%;transform:translateX(-50%);bottom:76px;z-index:70;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none}
+.toast{background:#222;color:#fff;padding:9px 16px;border-radius:8px;max-width:92vw}
+.toast.err{background:var(--mal)}.toast.ok{background:var(--ok)}
+.bar{height:12px;border-radius:6px;background:#dde3ee;overflow:hidden}.bar>i{display:block;height:100%;background:#0072B2;width:100%}
+.demo{position:fixed;right:10px;bottom:10px;z-index:60;background:#2b2140;color:#fff;border-radius:12px;padding:8px 10px;max-width:min(560px,96vw);box-shadow:0 4px 16px rgba(0,0,0,.35);font-size:13px}
+.demo select,.demo button{font-size:12px}
+.demo .btn{padding:4px 8px;font-size:12px}
+.demo label{color:#cdbfee;font-size:11px;margin:2px 0}
+.demo .cuerpo{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px;margin-top:6px}
+svg text{font-family:inherit}
+.leyenda{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;margin:4px 0 8px}
+.leyenda i{display:inline-block;width:22px;height:0;border-top:3px solid;vertical-align:middle;margin-right:4px}
+pre{white-space:pre-wrap;word-break:break-word;font-size:12px}
+@media(max-width:600px){.stat .v{font-size:22px}main{padding:10px 8px 150px}}
+
+.ayuda-campo{display:inline-flex;position:relative;vertical-align:middle;margin-left:5px;font-weight:400}
+.ayuda-boton{border:1.5px solid var(--azul2);color:var(--azul2);background:#eef3fb;border-radius:50%;width:20px;height:20px;padding:0;font:700 14px/1 system-ui;cursor:pointer;display:inline-grid;place-items:center}
+.ayuda-boton:hover,.ayuda-boton:focus-visible{background:var(--azul2);color:white}
+.ayuda-texto{display:none;position:absolute;top:calc(100% + 5px);left:0;width:230px;max-width:70vw;background:var(--azul);color:white;padding:9px 11px;border-radius:7px;box-shadow:0 3px 12px #1f386433;z-index:25;line-height:1.4;text-align:left;white-space:normal;font-size:13px}
+.ayuda-campo.abierta .ayuda-texto{display:block}
+@media(hover:hover){.ayuda-campo:hover .ayuda-texto{display:block}}
+
+
+.reglas-grid{grid-template-columns:repeat(5,minmax(0,1fr));align-items:stretch}
+.reglas-grid>div{display:grid;grid-row:span 2;grid-template-rows:subgrid;min-width:0}
+.regla-etiqueta{display:flex;align-items:flex-start;gap:5px;min-width:0}
+.regla-etiqueta label{margin:0;min-width:0}
+.regla-etiqueta .ayuda-campo{flex:none;margin:0}
+.reglas-grid>div>input,.reglas-grid>div>div:not(.regla-etiqueta){align-self:start}
+@media(max-width:1050px){.reglas-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:650px){.reglas-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:380px){.reglas-grid{grid-template-columns:1fr}}
+
+
+/* Tarjetas de sala del panel docente: contenido simétrico */
+.salas{grid-auto-rows:1fr}
+.sala{display:flex;flex-direction:column;min-width:0}
+.sala-info{min-height:2.8em}
+.sala table{table-layout:fixed}
+.sala th,.sala td{padding:4px 3px;text-align:left;overflow-wrap:anywhere}
+.sala col.c-rol{width:82px}.sala col.c-acc{width:86px}
+.sala td{height:96px;vertical-align:middle}
+.sala td .badge{font-size:10px;padding:2px 5px;line-height:1.2;border-radius:6px}
+.sala th{white-space:nowrap;overflow-wrap:normal}
+.sala td .muted{display:block}
+.sala-acc{display:flex;flex-direction:column;gap:4px}
+.sala-acc .btn{width:100%;height:36px;padding:2px 4px;line-height:1.2}
+.sala-pie{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sala-pie .btn{min-height:36px;line-height:1.2}
+.abandono-grid>div>input,.abandono-grid>div>select,.abandono-grid .casilla{width:100%;height:40px;align-self:start}
+.abandono-grid .casilla{display:flex;align-items:center;gap:6px}
+.abandono-grid .casilla input{flex:none;margin:0}
+.abandono-grid .casilla label{margin:0;line-height:1.2}
+</style>
+</head>
+<body>
+<header class="top"><h1>🍺 The Beer Game <span class="muted" style="color:#c8d3ea">· prototipo navegable</span></h1><div class="row" id="topright"></div></header>
+<main id="app"><p>Cargando…</p>
+<div id="aviso-visor" class="aviso" style="animation:avisoVisor 0s 3s forwards;opacity:0;margin-top:14px">
+<b>¿Se quedó en "Cargando…"?</b><br>Probablemente estás abriendo el archivo desde la vista previa de Archivos, WhatsApp, Mail o Drive, que <u>no ejecuta JavaScript</u>. El juego no puede iniciar ahí.<br><br>
+<b>Cómo abrirlo bien en el celular:</b> publicalo en GitHub Pages o Netlify y abrí el link en Safari o Chrome. O, desde la vista previa, tocá Compartir → "Abrir en Safari" / "Abrir con…" un navegador.</div>
+<noscript><div class="aviso">Este juego necesita JavaScript. Abrilo en Safari o Chrome con JavaScript habilitado.</div></noscript></main>
+<style>@keyframes avisoVisor{to{opacity:1}}</style>
+<div id="demo"></div><div id="modales"></div><div id="toasts"></div>
+
+<!-- ============================================================
+  CONFIGURACIÓN (editá solo estas dos líneas)
+  - Usá la "Publishable key" (sb_publishable_...) o la clave legacy "anon".
+  - NUNCA pegues aquí una clave "sb_secret_" ni "service_role", ni la subas a GitHub.
+  - Si las dejás vacías, la app funciona en "Modo Local (sin Supabase)".
+============================================================ -->
+<script>
+const CONFIG = {
+  SUPABASE_URL: 'https://kfqpzeefwzoygliclwle.supabase.co/rest/v1/',   // Ej.: 'https://abcdefgh.supabase.co'
+  SUPABASE_KEY: 'sb_publishable_hHUt9rF40Q5PHrwRSFUxtQ_L_Mx22P1'    // Ej.: 'sb_publishable_xxxxxxxxxxxxxxxx'
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+/* =====================================================================
+   MOTOR DE SIMULACIÓN (puro, sin acceso a datos ni a pantalla)
+   Reglas: Excel de requerimientos (R17–R60, R99). No existe Demora_Informacion.
+   ===================================================================== */
+const ROLES = ['Minorista', 'Mayorista', 'Distribuidor', 'Fábrica'];
+const PERFILES = {
+  'Estándar':            { dt: 2, dp: 2, pos: false, pend: false },
+  'Demoras Cortas':      { dt: 1, dp: 1, pos: false, pend: false },
+  'Demanda POS Visible': { dt: 2, dp: 2, pos: true,  pend: false },
+  'Pendientes Visibles': { dt: 2, dp: 2, pos: false, pend: true  },
+  'Personalizado':       null
+};
+
+function paramsPorDefecto() {
+  return {
+    n_rondas: 36, dt: 2, dp: 2, costo_stock: 0.5, costo_pendiente: 1,
+    inventario_inicial: 12, pedidos_inicial: 4, max_orden: 1000,
+    demanda_inicial: 4, saltos: [{ semana: 5, demanda: 8 }],
+    umbral_k: 3, bots_ajuste_on: false,
+    temporizador_config: { modo: 'sin', inicio: 4, bloque_seg: 120 },
+    restricciones: { tope: { activo: false, desde: 4, duracion: 3, valor: 2 } }
+  };
+}
+
+/** DemandaCliente(t): función escalonada con saltos j>=1 (R44). */
+function demandaCliente(p, t) {
+  let v = p.demanda_inicial;
+  const s = [...p.saltos].sort((a, b) => a.semana - b.semana);
+  for (const x of s) if (t >= x.semana) v = x.demanda;
+  return v;
+}
+
+/** ProduccionIngresada(4,t) = MIN(PedidosRealizados(4,t), Tope) si el tope está activo (R60a). */
+function produccionIngresada(p, ord, t) {
+  const o = ord[t] && ord[t][4];
+  if (o == null) return null;
+  const tp = p.restricciones && p.restricciones.tope;
+  if (tp && tp.activo && t >= tp.desde && t < tp.desde + tp.duracion) return Math.min(o, tp.valor);
+  return o;
+}
+
+/**
+ * Calcula todas las rondas posibles a partir de las órdenes registradas.
+ * ord[t][rol] = PedidosRealizados. La ronda t se "abre" (pasos 1–4) cuando existen
+ * las órdenes de los 4 roles de la ronda t-1.
+ * Devuelve rows[t][rol] (t = 1..T, rol = 1..4).
+ */
+function calcular(p, ord) {
+  const N = p.n_rondas, rows = [null];
+  for (let t = 1; t <= N; t++) {
+    if (t > 1 && ![1, 2, 3, 4].every(i => ord[t - 1] && ord[t - 1][i] != null)) break;
+    const fila = [null];
+    for (let i = 1; i <= 4; i++) {
+      const prev = t > 1 ? rows[t - 1][i] : null;
+      const invPrev = prev ? prev.inventario : p.inventario_inicial;
+      const pendPrev = prev ? prev.pendientes : 0;
+      // (2) orden del cliente
+      const dem = i === 1 ? demandaCliente(p, t) : (t === 1 ? p.pedidos_inicial : ord[t - 1][i - 1]);
+      // (1) mercadería entrante
+      let rec;
+      if (i < 4) rec = (t - p.dt <= 0) ? p.pedidos_inicial : rows[t - p.dt][i + 1].pedidos_salientes;
+      else rec = (t - p.dp <= 0) ? p.pedidos_inicial : produccionIngresada(p, ord, t - p.dp);
+      // (3) despacho automático
+      const disp = invPrev + rec;
+      const sal = Math.min(disp, dem + pendPrev);
+      const inv = disp - sal;
+      const pend = dem + pendPrev - sal;
+      // (4) costos
+      const ci = p.costo_stock * inv, cp = p.costo_pendiente * pend, cs = ci + cp;
+      fila[i] = {
+        t, rol: i, unidades_recibidas: rec, demanda: dem, pedidos_salientes: sal,
+        inventario: inv, pendientes: pend, pendientes_de_recepcion: 0,
+        costo_inventario: ci, costo_pendiente: cp, costo_semanal: cs,
+        costo_acumulado: (prev ? prev.costo_acumulado : 0) + cs
+      };
+    }
+    rows[t] = fila;
+  }
+  // PendientesDeRecepcion (R55) – "antes" = sin sumar el pedido de la ronda t (lo usa el bot)
+  for (let i = 1; i <= 4; i++) {
+    let acc = i < 4 ? p.pedidos_inicial * (1 + p.dt) : p.pedidos_inicial * p.dp;
+    for (let t = 1; t < rows.length; t++) {
+      const r = rows[t][i];
+      acc -= r.unidades_recibidas;
+      r.pdr_antes = acc;
+      const o = ord[t] && ord[t][i];
+      if (o != null) acc += (i < 4 ? o : produccionIngresada(p, ord, t));
+      r.pendientes_de_recepcion = acc;
+    }
+  }
+  return rows;
+}
+
+/** Política única de bots (R99). rows = resultado de calcular(); fila de la ronda t ya abierta. */
+function pedidoBot(p, rows, t, i) {
+  const dref = t === 1 ? rows[1][i].demanda : rows[t - 1][i].demanda;
+  if (!p.bots_ajuste_on) return Math.min(p.max_orden, dref);
+  const r = rows[t][i];
+  const demRepos = i < 4 ? p.dt + 1 : p.dp;
+  const x = dref + 0.25 * (p.inventario_inicial - r.inventario + r.pendientes - 0.5 * (r.pdr_antes - dref * demRepos));
+  return Math.min(p.max_orden, Math.max(0, Math.floor(x + 0.5)));
+}
+
+/** Advertencia de orden atípica (R131). */
+function ordenAtipica(previa, nueva) {
+  if (previa > 0) return (nueva >= 2 * previa || nueva <= 0.5 * previa) && Math.abs(nueva - previa) >= 5;
+  return nueva >= 10;
+}
+
+/** Simula una sala completa con una política: pol(rows,t,i) -> pedido. Sirve para benchmarks y semillas. */
+function simularPolitica(p, pol) {
+  const ord = {};
+  let rows;
+  for (let t = 1; t <= p.n_rondas; t++) {
+    rows = calcular(p, ord);
+    ord[t] = {};
+    for (let i = 1; i <= 4; i++) ord[t][i] = pol(rows, t, i);
+  }
+  rows = calcular(p, ord);
+  return { ord, rows };
+}
+function costosPorRol(rows, M) { return [1, 2, 3, 4].map(i => rows[M][i].costo_acumulado); }
+function benchmarks(p, M) {
+  M = M || p.n_rondas;
+  const out = {};
+  const pols = {
+    constante: () => p.pedidos_inicial,
+    eco: (rows, t, i) => rows[t][i].demanda,
+    botOff: (rows, t, i) => pedidoBot({ ...p, bots_ajuste_on: false }, rows, t, i),
+  };
+  for (const k in pols) {
+    const s = simularPolitica(p, pols[k]);
+    const c = costosPorRol(s.rows, M);
+    out[k] = { total: c.reduce((a, b) => a + b, 0), porRol: c };
+  }
+  return out;
+}
+
+/* ---- Estadísticas de reportes ---- */
+function varianzaMuestral(a) {
+  if (a.length < 2) return null;
+  const m = a.reduce((x, y) => x + y, 0) / a.length;
+  return a.reduce((s, x) => s + (x - m) * (x - m), 0) / (a.length - 1);
+}
+function ultimaRondaCompleta(ord, N) {
+  let M = 0;
+  for (let t = 1; t <= N; t++) { if (ord[t] && [1, 2, 3, 4].every(i => ord[t][i] != null)) M = t; else break; }
+  return M;
+}
+function bullwhip(p, rows, ord, M) {
+  const dc = []; for (let t = 1; t <= M; t++) dc.push(demandaCliente(p, t));
+  const vd = varianzaMuestral(dc);
+  return [1, 2, 3, 4].map(i => {
+    if (M < 2 || !vd) return null;
+    const ped = []; for (let t = 1; t <= M; t++) ped.push(ord[t][i]);
+    return varianzaMuestral(ped) / vd;
+  });
+}
+function tPico(arr) { let m = -Infinity, t = 0; arr.forEach((v, k) => { if (v > m) { m = v; t = k + 1; } }); return t; }
+/** Clasificación de Efecto Látigo (R175). */
+function claseLatigo(ord, M) {
+  if (M < 1) return 'N/A';
+  const ped = i => { const a = []; for (let t = 1; t <= M; t++) a.push(ord[t][i]); return a; };
+  const tp = [1, 2, 3, 4].map(i => tPico(ped(i)));
+  const mx = i => Math.max(...ped(i));
+  const asc = tp[0] <= tp[1] && tp[1] <= tp[2] && tp[2] <= tp[3] && (tp[0] < tp[1] || tp[1] < tp[2] || tp[2] < tp[3]);
+  const desc = tp[0] >= tp[1] && tp[1] >= tp[2] && tp[2] >= tp[3] && (tp[0] > tp[1] || tp[1] > tp[2] || tp[2] > tp[3]);
+  if (asc && mx(4) > mx(1)) return 'Efecto Látigo clásico';
+  if (desc) return 'Efecto Látigo inverso';
+  return 'Sin casos';
+}
+function costoTotal(rows, M) { return M < 1 ? 0 : costosPorRol(rows, M).reduce((a, b) => a + b, 0); }
+function duracionAproximada(N) { return (Math.floor(N / 5) + 1) * 5; } // R31
+/** Límite del temporizador (segundos) para la ronda t; null = sin límite (R63). */
+function limiteTemporizador(cfg, t) {
+  if (!cfg || cfg.modo === 'sin') return null;
+  if (t < (cfg.inicio || 4)) return null;
+  if (cfg.modo === 'personalizado') return cfg.bloque_seg || 120;
+  const base = t <= 9 ? 240 : t <= 19 ? 180 : 120;
+  return cfg.modo === 'extendido' ? base * 2 : base;
+}
+/* =====================================================================
+   DATOS DE DEMOSTRACIÓN (los mismos para el modo local y para el SQL)
+   ===================================================================== */
+function generarSeed() {
+  const ahora = new Date().toISOString();
+  const base = paramsPorDefecto();
+  const mk = (extra) => ({ ...JSON.parse(JSON.stringify(base)), ...extra });
+  // "Jugador humano simulado": reacciona al stock/deuda sin mirar el pipeline (genera Efecto Látigo)
+  const humano = (p) => (rows, t, i) => {
+    const r = rows[t][i];
+    return Math.max(0, Math.round(r.demanda + 0.25 * (p.inventario_inicial - r.inventario + r.pendientes)));
+  };
+  const T = { partidas: [], docentes: [], salas: [], asientos: [], parametros_snapshot: [], rondas_rol: [], ordenes: [], bitacora: [] };
+  T.partidas.push({ id: 1, codigo: 'CERV-2026', duracion_aproximada: duracionAproximada(36), estado: 'activa', umbral_k: 3, bots_ajuste_on: false, creada_en: ahora });
+  T.docentes.push({ id: 1, nombre: 'Prof. Pérez', email: 'perez@demo.edu', partida_id: 1, permiso: 'titular', online: true });
+  T.docentes.push({ id: 2, nombre: 'Prof. Gómez', email: 'gomez@demo.edu', partida_id: 1, permiso: 'operador', online: false });
+  const salas = [
+    { id: 1, nombre: 'Equipo Alfa', estado: 'en_curso', ronda_actual: 6, perfil: 'Estándar' },
+    { id: 2, nombre: 'Equipo Beta', estado: 'lobby', ronda_actual: 0, perfil: 'Estándar' },
+    { id: 3, nombre: 'Equipo Gamma', estado: 'pausada', ronda_actual: 12, perfil: 'Demanda POS Visible' },
+    { id: 4, nombre: 'Equipo Delta', estado: 'finalizada', ronda_actual: 36, perfil: 'Estándar' },
+  ];
+  salas.forEach(s => {
+    const pf = PERFILES[s.perfil];
+    T.salas.push({ id: s.id, partida_id: 1, nombre: s.nombre, estado: s.estado, ronda_actual: s.ronda_actual, perfil_reglas: s.perfil,
+      pos_visible: pf.pos, pendientes_visibles: pf.pend, nombre_compania: s.id === 4 ? 'Cervecería Delta' : null });
+    const p = mk({ dt: pf.dt, dp: pf.dp });
+    T.parametros_snapshot.push({ sala_id: s.id, n_rondas: p.n_rondas, dt: p.dt, dp: p.dp, costo_stock: p.costo_stock, costo_pendiente: p.costo_pendiente,
+      inventario_inicial: p.inventario_inicial, pedidos_inicial: p.pedidos_inicial, max_orden: p.max_orden, demanda_inicial: p.demanda_inicial,
+      saltos: p.saltos, umbral_k: p.umbral_k, bots_ajuste_on: p.bots_ajuste_on, temporizador_config: p.temporizador_config, restricciones: p.restricciones });
+  });
+  let aid = 0;
+  const seat = (sala, rol, nombre, estado, aus, pin) => T.asientos.push({ id: ++aid, sala_id: sala, rol, nombre_jugador: nombre, pin: pin || null, estado_asiento: estado, ausencias_consecutivas: aus || 0 });
+  const addOrd = (sala, t, rol, ped, origen) => T.ordenes.push({ sala_id: sala, rol, t, pedidos_realizados: ped, origen });
+  const pStd = (sid) => { const r = T.parametros_snapshot.find(x => x.sala_id === sid); return { ...r }; };
+
+  // Genera órdenes hasta la ronda "hasta" con una función de comportamiento por asiento
+  function jugar(sid, hasta, comportamiento, parcialRondaFinal) {
+    const p = pStd(sid); const ord = {};
+    for (let t = 1; t <= hasta; t++) {
+      const rows = calcular(p, ord); ord[t] = {};
+      for (let i = 1; i <= 4; i++) {
+        if (t === hasta && parcialRondaFinal && !parcialRondaFinal.includes(i)) continue;
+        const prevOrd = t > 1 ? ord[t - 1][i] : p.pedidos_inicial;
+        const c = comportamiento(i, t, rows, p, prevOrd);
+        ord[t][i] = c.ped; addOrd(sid, t, i, c.ped, c.origen);
+      }
+    }
+    return ord;
+  }
+  const hum = (p) => humano(p);
+  const bot = (p, rows, t, i) => pedidoBot(p, rows, t, i);
+
+  // Sala 1: en curso, t = 6. Carla (rol 3) ausente 1/3 (su orden de t=5 fue automática).
+  seat(1, 1, 'Ana', 'humano_activo', 0, '1111'); seat(1, 2, 'Beto', 'humano_activo', 0, '2222');
+  seat(1, 3, 'Carla', 'ausente_temporal', 1, '3333'); seat(1, 4, null, 'bot_inicial', 0, null); T.asientos[3].nombre_jugador = 'Bot';
+  jugar(1, 6, (i, t, rows, p, prev) => {
+    if (i === 4) return { ped: bot(p, rows, t, i), origen: 'bot_inicial' };
+    if (i === 3 && t === 5) return { ped: prev, origen: 'auto_timeout' };
+    return { ped: hum(p)(rows, t, i), origen: 'manual' };
+  }, [1]);
+  // Sala 2: lobby con 2 roles ocupados
+  seat(2, 1, 'Hugo', 'humano_activo', 0, '4444'); seat(2, 3, 'Irene', 'humano_activo', 0, '5555');
+  // Sala 3: pausada t = 12
+  ['Diego', 'Eva', 'Fede', 'Gabi'].forEach((n, k) => seat(3, k + 1, n, 'humano_activo', 0, String(6000 + k * 111)));
+  jugar(3, 12, (i, t, rows, p) => ({ ped: hum(p)(rows, t, i), origen: 'manual' }), [1, 2]);
+  // Sala 4: finalizada, 36 rondas. Beto2 abandona en t=25; la Fábrica la cubre un bot desde el lobby.
+  seat(4, 1, 'Julia', 'humano_activo', 0, '7777'); seat(4, 2, 'Kevin', 'bot_abandono', 3, '8888');
+  seat(4, 3, 'Lola', 'humano_activo', 0, '9999'); seat(4, 4, 'Bot', 'bot_inicial', 0, null);
+  jugar(4, 36, (i, t, rows, p, prev) => {
+    if (i === 4) return { ped: bot(p, rows, t, i), origen: 'bot_inicial' };
+    if (i === 2 && t >= 22 && t <= 24) return { ped: prev, origen: t === 23 ? 'forzada_admin' : 'auto_timeout' };
+    if (i === 2 && t >= 25) return { ped: bot(p, rows, t, i), origen: 'bot_abandono' };
+    return { ped: hum(p)(rows, t, i), origen: 'manual' };
+  });
+  // Tabla rondas_rol derivada del motor
+  T.salas.forEach(s => {
+    const p = pStd(s.id); const ord = {};
+    T.ordenes.filter(o => o.sala_id === s.id).forEach(o => { (ord[o.t] = ord[o.t] || {})[o.rol] = o.pedidos_realizados; });
+    const rows = calcular(p, ord);
+    for (let t = 1; t < rows.length; t++) for (let i = 1; i <= 4; i++) {
+      const r = rows[t][i];
+      T.rondas_rol.push({ sala_id: s.id, rol: i, t, unidades_recibidas: r.unidades_recibidas, demanda: r.demanda, pedidos_salientes: r.pedidos_salientes,
+        inventario: r.inventario, pendientes: r.pendientes, pendientes_de_recepcion: r.pendientes_de_recepcion,
+        costo_inventario: r.costo_inventario, costo_pendiente: r.costo_pendiente, costo_semanal: r.costo_semanal, costo_acumulado: r.costo_acumulado });
+    }
+  });
+  let bid = 0;
+  const bit = (sala, usr, accion, det) => T.bitacora.push({ id: ++bid, partida_id: 1, sala_id: sala, usuario_docente: usr, accion, detalle: det, creado_en: ahora });
+  bit(1, 'Prof. Pérez', 'inicio', 'Inicio de la sala Equipo Alfa');
+  bit(3, 'Prof. Pérez', 'pausa', 'Pausa didáctica en Equipo Gamma (t = 12)');
+  bit(4, 'Prof. Gómez', 'cierre_forzado', 'Cierre forzado de ronda 23 en Equipo Delta');
+  bit(4, 'Prof. Pérez', 'finalizacion', 'Equipo Delta finalizada (36 rondas)');
+  return T;
+}
+/* =====================================================================
+   CAPA DE DATOS (repositorio). Dos implementaciones con la misma interfaz:
+   - Local: memoria + localStorage (modo de respaldo, siempre disponible)
+   - Supabase: tablas del script supabase_setup.sql
+   El resto de la app solo usa `db.*`.
+   ===================================================================== */
+const TABLAS = ['partidas', 'docentes', 'salas', 'asientos', 'parametros_snapshot', 'rondas_rol', 'ordenes', 'bitacora'];
+const CLAVES = { partidas: ['id'], docentes: ['id'], salas: ['id'], asientos: ['id'], parametros_snapshot: ['sala_id'],
+  rondas_rol: ['sala_id', 'rol', 't'], ordenes: ['sala_id', 'rol', 't'], bitacora: ['id'] };
+const LS_KEY = 'beergame_proto_v1';
+
+/* ---------- Implementación LOCAL ---------- */
+const Local = {
+  nombre: 'local', T: null,
+  _guardar() { try { localStorage.setItem(LS_KEY, JSON.stringify(this.T)); } catch (e) { /* sin almacenamiento: queda en memoria */ } },
+  async init() {
+    try { const s = localStorage.getItem(LS_KEY); if (s) this.T = JSON.parse(s); } catch (e) { /* ignorar */ }
+    if (!this.T || !this.T.salas) { this.T = generarSeed(); this._guardar(); }
+    return true;
+  },
+  async list(tabla, filtro) {
+    let r = this.T[tabla];
+    if (filtro) r = r.filter(x => Object.keys(filtro).every(k => x[k] === filtro[k]));
+    return JSON.parse(JSON.stringify(r));
+  },
+  async insert(tabla, fila) {
+    const clave = CLAVES[tabla];
+    if (clave.length === 1 && clave[0] === 'id' && fila.id == null) fila.id = this.T[tabla].reduce((m, x) => Math.max(m, x.id), 0) + 1;
+    const unico = { asientos: ['sala_id', 'rol'] }[tabla] || (clave[0] !== 'id' || clave.length > 1 ? clave : null);
+    if (unico && this.T[tabla].some(x => unico.every(k => x[k] === fila[k]))) return { error: { code: '23505', message: 'duplicate key ' + tabla } };
+    this.T[tabla].push(JSON.parse(JSON.stringify(fila))); this._guardar();
+    return { data: fila };
+  },
+  async update(tabla, filtro, patch) {
+    this.T[tabla].filter(x => Object.keys(filtro).every(k => x[k] === filtro[k])).forEach(x => Object.assign(x, JSON.parse(JSON.stringify(patch))));
+    this._guardar(); return {};
+  },
+  async upsert(tabla, filas) {
+    const clave = CLAVES[tabla];
+    filas.forEach(f => {
+      const ex = this.T[tabla].find(x => clave.every(k => x[k] === f[k]));
+      if (ex) Object.assign(ex, f); else this.T[tabla].push(JSON.parse(JSON.stringify(f)));
+    });
+    this._guardar(); return {};
+  },
+  async remove(tabla, filtro) {
+    this.T[tabla] = this.T[tabla].filter(x => !Object.keys(filtro).every(k => x[k] === filtro[k]));
+    this._guardar(); return {};
+  },
+  async reset() { this.T = generarSeed(); this._guardar(); return {}; }
+};
+
+/* ---------- Implementación SUPABASE ---------- */
+const Supa = {
+  nombre: 'supabase', cli: null,
+  async init(url, key) {
+    if (!window.supabase || !window.supabase.createClient) throw new Error('No se pudo cargar la librería de Supabase');
+    this.cli = window.supabase.createClient(url, key);
+    const r = await this.cli.from('partidas').select('id').limit(1);
+    if (r.error) throw new Error(r.error.message);
+    return true;
+  },
+  async list(tabla, filtro) {
+    let q = this.cli.from(tabla).select('*');
+    if (filtro) Object.keys(filtro).forEach(k => { q = q.eq(k, filtro[k]); });
+    const orden = CLAVES[tabla]; orden.forEach(k => { q = q.order(k, { ascending: true }); });
+    q = q.range(0, 4999);
+    const r = await q; if (r.error) throw new Error(r.error.message); return r.data;
+  },
+  async insert(tabla, fila) {
+    const r = await this.cli.from(tabla).insert(fila).select(); return r.error ? { error: r.error } : { data: r.data[0] };
+  },
+  async update(tabla, filtro, patch) {
+    let q = this.cli.from(tabla).update(patch); Object.keys(filtro).forEach(k => { q = q.eq(k, filtro[k]); });
+    const r = await q; return r.error ? { error: r.error } : {};
+  },
+  async upsert(tabla, filas) {
+    const r = await this.cli.from(tabla).upsert(filas, { onConflict: CLAVES[tabla].join(',') }); return r.error ? { error: r.error } : {};
+  },
+  async remove(tabla, filtro) {
+    let q = this.cli.from(tabla).delete(); Object.keys(filtro).forEach(k => { q = q.eq(k, filtro[k]); });
+    const r = await q; return r.error ? { error: r.error } : {};
+  },
+  async reset() {
+    const r = await this.cli.rpc('reset_demo');
+    if (!r.error) return {};
+    // Respaldo: reiniciar desde el cliente con los mismos datos de demo
+    const T = generarSeed();
+    for (const t of [...TABLAS].reverse()) { const k = CLAVES[t][0]; const d = await this.cli.from(t).delete().not(k, 'is', null); if (d.error) return { error: d.error }; }
+    for (const t of TABLAS) { for (let i = 0; i < T[t].length; i += 500) { const x = await this.cli.from(t).insert(T[t].slice(i, i + 500)); if (x.error) return { error: x.error }; } }
+    return {};
+  }
+};
+
+/* ---------- Fachada: funciones de repositorio usadas por la app ---------- */
+const db = {
+  be: Local, modo: 'local', aviso: '',
+  async iniciar() {
+    const url = (CONFIG.SUPABASE_URL || '').trim(), key = (CONFIG.SUPABASE_KEY || '').trim();
+    if (/sb_secret_|service_role/i.test(key)) { this.aviso = 'La clave parece ser secreta: NO la uses en index.html. Se ignora y se usa el modo local.'; }
+    else if (url && key) {
+      try { await Supa.init(url, key); this.be = Supa; this.modo = 'supabase'; }
+      catch (e) { this.aviso = 'No se pudo usar Supabase (' + e.message + '). Se usa el modo local.'; }
+    }
+    if (this.modo === 'local') await Local.init();
+    return this.modo;
+  },
+  async cargarTodo() {
+    const D = {};
+    for (const t of TABLAS) { if (t === 'rondas_rol') continue; D[t] = await this.be.list(t); }
+    return D;
+  },
+  getPartidas() { return this.be.list('partidas'); },
+  getDocentes(partidaId) { return this.be.list('docentes', { partida_id: partidaId }); },
+  getSalas(partidaId) { return this.be.list('salas', { partida_id: partidaId }); },
+  getAsientos(salaId) { return this.be.list('asientos', salaId ? { sala_id: salaId } : null); },
+  getParametros(salaId) { return this.be.list('parametros_snapshot', salaId ? { sala_id: salaId } : null); },
+  getRondas(salaId) { return this.be.list('rondas_rol', salaId ? { sala_id: salaId } : null); },
+  getOrdenes(salaId) { return this.be.list('ordenes', salaId ? { sala_id: salaId } : null); },
+  getBitacora() { return this.be.list('bitacora'); },
+  actualizarPartida(id, patch) { return this.be.update('partidas', { id }, patch); },
+  actualizarSala(id, patch) { return this.be.update('salas', { id }, patch); },
+  crearSala(fila) { return this.be.insert('salas', fila); },
+  guardarParametros(salaId, fila) { return this.be.upsert('parametros_snapshot', [{ ...fila, sala_id: salaId }]); },
+  tomarAsiento(fila) { return this.be.insert('asientos', fila); },       // falla si el rol ya está ocupado (UNIQUE sala_id, rol)
+  actualizarAsiento(id, patch) { return this.be.update('asientos', { id }, patch); },
+  liberarAsiento(id) { return this.be.remove('asientos', { id }); },
+  guardarOrden(o) { return this.be.insert('ordenes', o); },              // falla si ya existe (UNIQUE sala_id, rol, t)
+  guardarRondas(filas) { return this.be.upsert('rondas_rol', filas); },
+  borrarSalaDatos(salaId) { return Promise.all([this.be.remove('ordenes', { sala_id: salaId }), this.be.remove('rondas_rol', { sala_id: salaId })]); },
+  agregarBitacora(fila) { return this.be.insert('bitacora', fila); },
+  restablecerDemo() { return this.be.reset(); },
+  listarTabla(t) { return this.be.list(t); }
+};
+/* =====================================================================
+   APLICACIÓN: estado, utilidades y operaciones del juego
+   ===================================================================== */
+const $ = (s, r) => (r || document).querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const usd = n => '$' + Number(n).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const num = n => (n == null ? '–' : Number(n).toLocaleString('es-AR', { maximumFractionDigits: 2 }));
+const norm = s => String(s || '').trim().replace(/\s+/g, ' ').toLowerCase();
+const DEMO_DOCENTES = {
+  'perez@demo.edu': { nombre: 'Prof. Pérez', permiso: 'titular' },
+  'gomez@demo.edu': { nombre: 'Prof. Gómez', permiso: 'operador' },
+  'ruiz@demo.edu': { nombre: 'Prof. Ruiz', permiso: 'observador' }
+};
+const DEMO_PASS = 'demo1234';
+const ESTADOS = { lobby: 'Lobby', en_curso: 'En curso', pausada: 'Pausada', finalizada: 'Finalizada' };
+const COLORES = ['#0072B2', '#D55E00', '#009E73', '#CC79A7'];
+const DASH = ['', '6 3', '2 3', '10 3 2 3'];
+
+const APP = { vista: 'acceso', yo: null, salaId: null, tab: 'tablero', lobbyTab: 'objetivo', D: null, cache: {}, repSala: null, repRol: 1,
+  filtro: { q: '', estado: 'todas' }, permiso: 'titular', lectura: null, cfg: null, busy: false, demoOpen: window.innerWidth > 900, tel: {}, pinPedido: false, firma: '' };
+
+/* ---------- Acceso a datos en memoria ---------- */
+const partida = () => APP.D.partidas[0];
+const salaDe = id => APP.D.salas.find(s => s.id === id);
+const asientosDe = id => APP.D.asientos.filter(a => a.sala_id === id);
+const asiento = (sid, rol) => APP.D.asientos.find(a => a.sala_id === sid && a.rol === rol);
+function paramsDe(sid) {
+  const r = APP.D.parametros_snapshot.find(x => x.sala_id === sid);
+  const p = JSON.parse(JSON.stringify(r)); const s = salaDe(sid);
+  if (p.umbral_k === undefined) p.umbral_k = partida().umbral_k;
+  if (p.bots_ajuste_on === undefined) p.bots_ajuste_on = partida().bots_ajuste_on;
+  const d = paramsPorDefecto();
+  for (const k of ['n_rondas','dt','dp','costo_stock','costo_pendiente','inventario_inicial','pedidos_inicial','max_orden','demanda_inicial','saltos','temporizador_config']) if (p[k] === undefined || p[k] === null) p[k] = d[k];
+  if (!p.restricciones || typeof p.restricciones !== 'object') p.restricciones = d.restricciones || {};
+  return p;
+}
+function calc(sid) {
+  if (APP.cache[sid]) return APP.cache[sid];
+  const p = paramsDe(sid), ord = {};
+  APP.D.ordenes.filter(o => o.sala_id === sid).forEach(o => { (ord[o.t] = ord[o.t] || {})[o.rol] = o.pedidos_realizados; });
+  const rows = calcular(p, ord);
+  return (APP.cache[sid] = { p, ord, rows, M: ultimaRondaCompleta(ord, p.n_rondas) });
+}
+const origenDe = (sid, t, rol) => { const o = APP.D.ordenes.find(x => x.sala_id === sid && x.t === t && x.rol === rol); return o ? o.origen : null; };
+const puedeOperar = () => APP.permiso !== 'observador';
+const esTitular = () => APP.permiso === 'titular';
+const nombreDocente = () => (APP.yo && APP.yo.tipo === 'admin' ? APP.yo.nombre : 'Prof. Pérez');
+const nBots = sid => asientosDe(sid).filter(a => a.estado_asiento.startsWith('bot')).length;
+
+async function refrescar() { APP.D = await db.cargarTodo(); APP.cache = {}; }
+function miAsiento() {
+  if (!APP.yo || APP.yo.tipo !== 'jugador') return null;
+  if (APP.yo.demo) return asiento(APP.yo.demo.sid, APP.yo.demo.rol) || null;   // Modo Demo: "jugar como" un rol
+  return APP.D.asientos.find(a => norm(a.nombre_jugador) === norm(APP.yo.nombre) && !a.estado_asiento.startsWith('bot_i')) || null;
+}
+function guardarYo() { try { if (APP.yo) localStorage.setItem('beergame_yo', JSON.stringify(APP.yo)); else localStorage.removeItem('beergame_yo'); } catch (e) { /* sin almacenamiento */ } }
+
+/* ---------- Avisos, modales, utilidades ---------- */
+function toast(msg, tipo) {
+  const d = document.createElement('div'); d.className = 'toast ' + (tipo || ''); d.textContent = msg; $('#toasts').appendChild(d);
+  setTimeout(() => d.remove(), 3800);
+}
+function modal(titulo, html, botones) {
+  return new Promise(res => {
+    const o = document.createElement('div'); o.className = 'overlay';
+    o.innerHTML = `<div class="modal" role="dialog" aria-modal="true"><h3 style="margin-top:0">${esc(titulo)}</h3><div>${html}</div><div class="row" style="margin-top:12px;justify-content:flex-end">${(botones || [{ t: 'Cerrar', v: true }]).map((b, i) => `<button class="btn ${b.c || ''}" data-i="${i}">${esc(b.t)}</button>`).join('')}</div></div>`;
+    o.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) { const v = (botones || [{ v: true }])[+b.dataset.i].v; o.remove(); res(v); } });
+    $('#modales').appendChild(o);
+  });
+}
+const confirmar = (t, msg, ok) => modal(t, `<p>${msg}</p>`, [{ t: 'Cancelar', c: 'sec', v: false }, { t: ok || 'Confirmar', c: 'mal', v: true }]);
+function descargar(nombre, texto, mime) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([texto], { type: mime || 'text/plain' })); a.download = nombre;
+  document.body.appendChild(a); a.click(); a.remove();
+}
+async function copiarTexto(txt) {
+  try { await navigator.clipboard.writeText(txt); return true; } catch (e) {
+    const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select();
+    let ok = false; try { ok = document.execCommand('copy'); } catch (e2) { /* nada */ } ta.remove(); return ok;
+  }
+}
+const tablaATsv = el => [...el.querySelectorAll('tr')].map(tr => [...tr.children].map(c => c.innerText.replace(/\s+/g, ' ').trim()).join('\t')).join('\n');
+
+/* ---------- Gráficos SVG sin librerías ---------- */
+function grafico(series, op) {
+  op = op || {}; const W = 640, H = op.h || 250, m = { l: 46, r: 12, t: 12, b: 30 };
+  const xmax = Math.max(op.xmax || 1, 2);
+  let ymax = 0, ymin = op.ymin != null ? op.ymin : 0;
+  series.forEach(s => s.v.forEach(v => { if (v != null) { ymax = Math.max(ymax, v); if (op.ymin == null) ymin = Math.min(ymin, v); } }));
+  if (ymax === ymin) ymax = ymin + 1;
+  const paso = Math.pow(10, Math.floor(Math.log10((ymax - ymin) / 4))); const f = [1, 2, 5, 10].find(k => (ymax - ymin) / (k * paso) <= 5) * paso;
+  ymax = Math.ceil(ymax / f) * f; ymin = Math.floor(ymin / f) * f;
+  const X = t => m.l + (t - 1) / (xmax - 1) * (W - m.l - m.r), Y = v => H - m.b - (v - ymin) / (ymax - ymin) * (H - m.t - m.b);
+  let g = '';
+  for (let v = ymin; v <= ymax + 1e-9; v += f) g += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e3e8f1"/><text x="${m.l - 5}" y="${Y(v) + 4}" font-size="13" text-anchor="end" fill="#555">${num(Math.round(v * 100) / 100)}</text>`;
+  const px = Math.max(1, Math.ceil(xmax / 12));
+  for (let t = 1; t <= xmax; t += px) g += `<text x="${X(t)}" y="${H - 10}" font-size="13" text-anchor="middle" fill="#555">${t}</text>`;
+  g += `<line x1="${m.l}" x2="${m.l}" y1="${m.t}" y2="${H - m.b}" stroke="#888"/><line x1="${m.l}" x2="${W - m.r}" y1="${H - m.b}" y2="${H - m.b}" stroke="#888"/>`;
+  series.forEach((s, k) => {
+    const pts = s.v.map((v, i) => v == null ? null : [X(i + 1), Y(v)]).filter(Boolean);
+    if (!pts.length) return;
+    g += `<polyline fill="none" stroke="${s.c}" stroke-width="2.2" ${s.d ? `stroke-dasharray="${s.d}"` : ''} points="${pts.map(p => p.join(',')).join(' ')}"><title>${esc(s.n)}</title></polyline>`;
+    const u = pts[pts.length - 1]; g += `<circle cx="${u[0]}" cy="${u[1]}" r="3" fill="${s.c}"/>`;
+  });
+  const ley = series.map(s => `<span><i style="border-color:${s.c};${s.d ? 'border-top-style:dashed' : ''}"></i>${esc(s.n)}</span>`).join('');
+  return `<div class="leyenda">${ley}</div><svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc(op.titulo || 'Gráfico')}"><text x="${W / 2}" y="10" font-size="0"></text>${g}</svg>
+  <div class="muted" style="text-align:center">${esc(op.x || 'Semana')} ${op.y ? ' · ' + esc(op.y) : ''}</div>`;
+}
+const serieRol = (rows, M, campo, i) => { const a = []; for (let t = 1; t <= M; t++) a.push(rows[t] ? rows[t][i][campo] : null); return a; };
+const serieOrd = (ord, M, i) => { const a = []; for (let t = 1; t <= M; t++) a.push(ord[t] && ord[t][i] != null ? ord[t][i] : null); return a; };
+
+/* ---------- Operaciones del juego ---------- */
+async function bitacora(sid, accion, detalle) {
+  await db.agregarBitacora({ partida_id: partida().id, sala_id: sid, usuario_docente: nombreDocente(), accion, detalle, creado_en: new Date().toISOString() });
+}
+async function sincronizarRondas(sid) {
+  const c = calc(sid), f = [];
+  for (let t = 1; t < c.rows.length; t++) for (let i = 1; i <= 4; i++) {
+    const r = c.rows[t][i];
+    f.push({ sala_id: sid, rol: i, t, unidades_recibidas: r.unidades_recibidas, demanda: r.demanda, pedidos_salientes: r.pedidos_salientes, inventario: r.inventario,
+      pendientes: r.pendientes, pendientes_de_recepcion: r.pendientes_de_recepcion, costo_inventario: r.costo_inventario, costo_pendiente: r.costo_pendiente,
+      costo_semanal: r.costo_semanal, costo_acumulado: r.costo_acumulado });
+  }
+  for (let i = 0; i < f.length; i += 400) await db.guardarRondas(f.slice(i, i + 400));
+}
+async function registrarOrden(sid, rol, t, ped, origen) {
+  const r = await db.guardarOrden({ sala_id: sid, rol, t, pedidos_realizados: ped, origen });
+  if (r.error) return { ok: false, dup: r.error.code === '23505' || /duplicate|unique|duplicad/i.test(r.error.message || '') };
+  APP.D.ordenes.push({ sala_id: sid, rol, t, pedidos_realizados: ped, origen }); APP.cache = {}; return { ok: true };
+}
+async function actualizarSalaLocal(sid, patch) { Object.assign(salaDe(sid), patch); await db.actualizarSala(sid, patch); APP.cache = {}; }
+async function actualizarAsientoLocal(a, patch) { Object.assign(a, patch); await db.actualizarAsiento(a.id, patch); }
+
+/** Avanza a la ronda siguiente (o finaliza al completar N). Todo el cálculo es una sola operación (R153). */
+async function avanzar(sid) {
+  const s = salaDe(sid), c = calc(sid);
+  if (s.ronda_actual >= c.p.n_rondas) await actualizarSalaLocal(sid, { estado: 'finalizada' });
+  else await actualizarSalaLocal(sid, { ronda_actual: s.ronda_actual + 1 });
+  await sincronizarRondas(sid);
+}
+/** Si ya no faltan humanos, calcula las órdenes de los bots y cierra la ronda (R157). */
+async function cerrarSiCorresponde(sid) {
+  const s = salaDe(sid); if (s.estado !== 'en_curso') return;
+  const t = s.ronda_actual, c = calc(sid);
+  const faltan = [1, 2, 3, 4].filter(i => !(c.ord[t] && c.ord[t][i] != null));
+  const humanos = faltan.filter(i => { const a = asiento(sid, i); return a && ['humano_activo', 'ausente_temporal'].includes(a.estado_asiento); });
+  if (humanos.length) return;
+  for (const i of faltan) {
+    const a = asiento(sid, i);
+    await registrarOrden(sid, i, t, pedidoBot(calc(sid).p, calc(sid).rows, t, i), a && a.estado_asiento === 'bot_abandono' ? 'bot_abandono' : 'bot_inicial');
+  }
+  await avanzar(sid);
+}
+/** Completa las órdenes faltantes (humanos: repite la anterior; bots: política) y cierra. origen: auto_timeout | forzada_admin (R150) */
+async function forzarCierre(sid, origen) {
+  const s = salaDe(sid); if (s.estado !== 'en_curso') return false;
+  const t = s.ronda_actual;
+  for (const i of [1, 2, 3, 4]) {
+    const c = calc(sid); if (c.ord[t] && c.ord[t][i] != null) continue;
+    const a = asiento(sid, i);
+    if (!a || a.estado_asiento.startsWith('bot')) {
+      await registrarOrden(sid, i, t, pedidoBot(c.p, c.rows, t, i), a && a.estado_asiento === 'bot_abandono' ? 'bot_abandono' : 'bot_inicial');
+    } else {
+      const prev = t > 1 ? c.ord[t - 1][i] : c.p.pedidos_inicial;
+      await registrarOrden(sid, i, t, prev, origen);
+      const aus = a.ausencias_consecutivas + 1, k = c.p.umbral_k;
+      await actualizarAsientoLocal(a, { ausencias_consecutivas: aus, estado_asiento: k && aus >= k ? 'bot_abandono' : 'ausente_temporal' });
+    }
+  }
+  await avanzar(sid); return true;
+}
+async function iniciarSala(sid) {
+  const faltan = [1, 2, 3, 4].filter(i => !asiento(sid, i));
+  if (faltan.length) { toast('Faltan roles por ocupar: ' + faltan.map(i => ROLES[i - 1]).join(', ') + '. Usá "Completar con bots".', 'err'); return false; }
+  const p = paramsDe(sid);
+  for (const k of Object.keys(APP.tel || {})) if (k.startsWith(sid + '-')) delete APP.tel[k];
+  await db.guardarParametros(sid, { ...p });   // instantánea fija (R68)
+  await actualizarSalaLocal(sid, { estado: 'en_curso', ronda_actual: 1 });
+  APP.D.parametros_snapshot = await db.getParametros(); APP.cache = {};
+  await bitacora(sid, 'inicio', 'Inicio de la sala ' + salaDe(sid).nombre);
+  await sincronizarRondas(sid); return true;
+}
+async function completarBots(sid) {
+  let n = 0;
+  for (const i of [1, 2, 3, 4]) if (!asiento(sid, i)) { await db.tomarAsiento({ sala_id: sid, rol: i, nombre_jugador: 'Bot', pin: null, estado_asiento: 'bot_inicial', ausencias_consecutivas: 0 }); n++; }
+  APP.D.asientos = await db.getAsientos();
+  if (n) await bitacora(sid, 'completar_bots', `Se completaron ${n} rol(es) con bots en ${salaDe(sid).nombre}`);
+  return n;
+}
+async function reiniciarSala(sid) {
+  for (const k of Object.keys(APP.tel || {})) if (k.startsWith(sid + '-')) delete APP.tel[k];
+  await db.borrarSalaDatos(sid);
+  for (const a of asientosDe(sid)) if (a.estado_asiento !== 'bot_inicial') await db.actualizarAsiento(a.id, { estado_asiento: 'humano_activo', ausencias_consecutivas: 0 });
+  await actualizarSalaLocal(sid, { estado: 'lobby', ronda_actual: 0 });
+  await bitacora(sid, 'reinicio', 'Reinicio de ' + salaDe(sid).nombre + ' (intento previo archivado)');
+}
+async function setEstadoSala(sid, estado, accion, detalle) { await actualizarSalaLocal(sid, { estado }); await bitacora(sid, accion, detalle); }
+function descargarSala(sid) {
+  const c = calc(sid), s = salaDe(sid), rows = [];
+  for (let t = 1; t <= c.M; t++) for (let i = 1; i <= 4; i++) { const r = c.rows[t][i]; rows.push({ ...r, pedidos_realizados: c.ord[t][i], origen: origenDe(sid, t, i) }); }
+  return { s, c, rows };
+}
+function exportarCSV(sid) {
+  const { s, rows } = descargarSala(sid);
+  const cols = ['t', 'rol', 'unidades_recibidas', 'demanda', 'pedidos_salientes', 'inventario', 'pendientes', 'pendientes_de_recepcion', 'costo_inventario', 'costo_pendiente', 'costo_semanal', 'costo_acumulado', 'pedidos_realizados', 'origen'];
+  descargar(`sala_${s.nombre.replace(/\s+/g, '_')}.csv`, '\ufeff' + cols.join(';') + '\n' + rows.map(r => cols.map(k => String(r[k] == null ? '' : r[k]).replace('.', ',')).join(';')).join('\n'), 'text/csv');
+}
+function exportarJSON(sid) {
+  const { s, c, rows } = descargarSala(sid);
+  descargar(`sala_${s.nombre.replace(/\s+/g, '_')}.json`, JSON.stringify({ sala: s, parametros: c.p, ultimaRondaCompleta: c.M, historial: rows }, null, 2), 'application/json');
+}
+/* =====================================================================
+   PANTALLAS
+   ===================================================================== */
+const VISTAS = {};
+const rolNombre = i => ROLES[i - 1];
+const compraA = i => i < 4 ? ROLES[i] : 'Producción propia (materia prima ilimitada)';
+const vendeA = i => i > 1 ? ROLES[i - 2] : 'Cliente Final';
+function badge(e) { return `<span class="badge b-${e}">${ESTADOS[e]}</span>`; }
+function textoAsiento(a) {
+  if (!a) return '<span class="muted">Libre</span>';
+  const st = a.estado_asiento;
+  if (st === 'humano_activo') return `👤 ${esc(a.nombre_jugador)}`;
+  if (st === 'ausente_temporal') return `👤 ${esc(a.nombre_jugador)} <span class="badge" style="background:var(--warn)">Ausente ${a.ausencias_consecutivas}/${paramsDe(a.sala_id).umbral_k || '–'}</span>`;
+  if (st === 'bot_abandono') return `🤖 ${esc(a.nombre_jugador)} <span class="badge" style="background:var(--mal)">Bot (abandono)</span>`;
+  return '🤖 Bot';
+}
+function render() {
+  const modo = db.modo === 'supabase' ? '<span class="chip ok">Conectado a Supabase</span>' : '<span class="chip loc">Modo Local (sin Supabase)</span>';
+  let u = '';
+  if (APP.yo) u = `<span class="chip">${APP.yo.tipo === 'admin' ? '🎓 ' + esc(APP.yo.nombre) + ' · ' + esc(APP.permiso) : '👤 ' + esc(APP.yo.nombre)}</span><button class="btn sec mini" data-act="salir">Salir</button>`;
+  $('#topright').innerHTML = modo + u;
+  const f = VISTAS[APP.vista] || VISTAS.acceso;
+  document.body.classList.toggle('demo-open', APP.demoOpen);
+  $('#app').dataset.listo = '1';
+  $('#app').innerHTML = (db.aviso ? `<div class="aviso">⚠ ${esc(db.aviso)}</div>` : '') + f();
+  if (['config','configGeneral'].includes(APP.vista)) prepararAyudasConfig();
+  renderDemo();
+}
+
+/* ---------- 1. ACCESO ---------- */
+VISTAS.acceso = () => {
+  const d = APP.draft || {};
+  return `<h2>Bienvenido/a</h2><div class="grid g2">
+  <div class="card"><h3 style="margin-top:0">🎓 Ingresar como Administrador</h3>
+    <label for="em">Correo</label><input id="em" type="email" value="${esc(d.em || 'perez@demo.edu')}" style="width:100%">
+    <label for="pw">Contraseña</label><input id="pw" type="password" value="demo1234" style="width:100%">
+    <div class="row" style="margin-top:10px"><button class="btn" data-act="loginAdmin">Entrar como Administrador</button></div>
+    <div class="info" style="margin-top:12px"><b>Credenciales de demostración</b> (contraseña <code>demo1234</code>):<br>
+    <code>perez@demo.edu</code> → Administrador titular<br><code>gomez@demo.edu</code> → Co-docente Operador<br><code>ruiz@demo.edu</code> → Co-docente Observador</div></div>
+  <div class="card"><h3 style="margin-top:0">👤 Ingresar como Jugador</h3>
+    <label for="cod">Código de partida</label><input id="cod" value="${esc(d.cod || 'CERV-2026')}" style="width:100%" autocomplete="off">
+    <label for="nom">Nombre o alias</label><input id="nom" value="${esc(d.nom || '')}" style="width:100%" placeholder="Ej.: Marta" autocomplete="off">
+    ${APP.pinPedido ? `<div class="aviso">Ese nombre ya está en uso. Si sos vos, ingresá tu PIN de 4 dígitos para reconectarte.<label for="pin">PIN de reconexión</label><input id="pin" inputmode="numeric" maxlength="4" style="width:120px"></div>` : ''}
+    <div class="row" style="margin-top:10px"><button class="btn ok" data-act="entrarJugador">Unirme a la partida</button></div>
+    <p class="muted">Los alumnos entran de forma anónima, solo con el código y un nombre. En el lobby se les genera un PIN para reconectarse desde otro dispositivo.</p></div></div>`;
+};
+
+/* ---------- 2. PANEL DE ADMINISTRADOR ---------- */
+function tarjetaSala(s) {
+  const c = calc(s.id), as = asientosDe(s.id), ro = !puedeOperar(), dest = !esTitular();
+  const filas = [1, 2, 3, 4].map(i => {
+    const a = asiento(s.id, i);
+    let acc = '';
+    if (a && !a.estado_asiento.startsWith('bot_i')) acc += `<button class="btn sec mini" data-act="verComo" data-sid="${s.id}" data-rol="${i}">👁 Ver (lectura)</button> `;
+    if (a && s.estado === 'lobby' && !ro) acc += `<button class="btn sec mini" data-act="liberar" data-id="${a.id}" data-sid="${s.id}">Liberar</button>`;
+    if (a && ['en_curso', 'pausada'].includes(s.estado) && ['humano_activo', 'ausente_temporal'].includes(a.estado_asiento) && !ro) acc += `<button class="btn mal mini" data-act="botDef" data-sid="${s.id}" data-rol="${i}">Pasar a bot definitivo</button>`;
+    if (a && a.estado_asiento === 'bot_abandono' && !ro) acc += `<button class="btn ok mini" data-act="regreso" data-sid="${s.id}" data-rol="${i}">Autorizar regreso</button>`;
+    return `<tr><td class="l">${rolNombre(i)}</td><td class="l">${textoAsiento(a)}${a && a.pin && !ro ? ` <span class="muted">PIN ${esc(a.pin)}</span>` : ''}</td><td class="l"><div class="sala-acc">${acc}</div></td></tr>`;
+  }).join('');
+  const t = s.ronda_actual, N = c.p.n_rondas;
+  const b = (txt, act, cls, dis, tip) => `<button class="btn ${cls || ''} mini" data-act="${act}" data-sid="${s.id}" ${dis ? 'disabled' : ''} ${tip ? `title="${esc(tip)}"` : ''}>${txt}</button>`;
+  const tipRO = 'Tu perfil (Observador) es de solo lectura';
+  return `<div class="card sala"><div class="row sp"><h3 style="margin:0">${esc(s.nombre)}</h3>${badge(s.estado)}</div>
+   <div class="muted sala-info">${s.estado === 'lobby' ? 'Esperando jugadores' : `Ronda ${t} de ${N}`} · Perfil: ${esc(s.perfil_reglas)} · ${as.length}/4 roles · ${nBots(s.id)} bot(s)</div>
+   <table style="margin:8px 0"><colgroup><col class="c-rol"><col><col class="c-acc"></colgroup><tr><th class="l">Rol</th><th class="l">Ocupante</th><th class="l">Acciones</th></tr>${filas}</table>
+   <div class="sala-pie">
+    ${s.estado === 'lobby' ? b('Abrir lobby', 'abrirLobby') + b('⚙ Configurar', 'irConfig', 'sec') : ''}
+    ${s.estado === 'lobby' && as.length < 4 ? b('🤖 Completar con bots', 'completarBotsSala', 'sec', ro, ro ? tipRO : '') : ''}
+    ${s.estado === 'lobby' ? b('▶ Iniciar', 'iniciar', 'ok', ro, ro ? tipRO : '') : ''}
+    ${s.estado === 'lobby' ? b('Eliminar sala', 'eliminarSala', 'mal', dest, dest ? 'Solo el titular puede eliminar salas' : '') : ''}
+    ${s.estado === 'en_curso' ? b('⏸ Pausar', 'pausar', '', ro, ro ? tipRO : '') + b('⏭ Forzar cierre de ronda', 'forzar', 'sec', ro, ro ? tipRO : '') : ''}
+    ${s.estado === 'pausada' ? b('▶ Reanudar', 'reanudar', 'ok', ro, ro ? tipRO : '') : ''}
+    ${['en_curso', 'pausada'].includes(s.estado) ? b('⏹ Finalizar', 'finalizar', 'mal', ro, ro ? tipRO : '') : ''}
+    ${s.estado !== 'lobby' ? b('↺ Reiniciar', 'reiniciar', 'mal', dest, dest ? 'Solo el Administrador titular puede reiniciar salas' : '') : ''}
+    ${s.estado !== 'lobby' ? b('⚙ Ver config.', 'irConfig', 'sec') : ''}
+    ${s.estado === 'finalizada' || c.M > 0 ? b('📊 Reportes', 'irReportes', 'sec') : ''}
+   </div></div>`;
+}
+VISTAS.admin = () => {
+  const P = partida(), f = APP.filtro, ro = !puedeOperar();
+  const salas = APP.D.salas.filter(s => (f.estado === 'todas' || s.estado === f.estado) && norm(s.nombre + ' ' + asientosDe(s.id).map(a => a.nombre_jugador).join(' ')).includes(norm(f.q)));
+  const doc = APP.D.docentes, cod = doc.filter(d => d.permiso !== 'titular').length;
+  return `<div class="row sp"><h2>Panel del Administrador</h2><div class="row"><button class="btn sec" data-act="verBitacora">📜 Ver bitácora</button><button class="btn sec" data-act="irConfigPartida">⚙ Ajustes de la partida</button></div></div>
+  <div class="card"><div class="row sp"><div><b>Partida:</b> <code>${esc(P.codigo)}</code> · duración aproximada visible: ${P.duracion_aproximada} semanas · K general = ${P.umbral_k || 'Solo manual'} · ajuste de bots: ${P.bots_ajuste_on ? 'activado' : 'desactivado'}</div>
+   <div class="muted">${APP.D.salas.length}/25 salas</div></div>
+   <div class="row" style="margin-top:8px"><b>Aplicar a TODAS las salas:</b>
+    <button class="btn mini" data-act="todas" data-op="pausar" ${ro ? 'disabled' : ''}>⏸ Pausar todas</button>
+    <button class="btn ok mini" data-act="todas" data-op="reanudar" ${ro ? 'disabled' : ''}>▶ Reanudar todas</button>
+    <button class="btn mal mini" data-act="todas" data-op="finalizar" ${ro ? 'disabled' : ''}>⏹ Finalizar todas</button>
+    <button class="btn sec mini" data-act="completarTodasBots" ${ro ? 'disabled' : ''}>🤖 Completar todas con bots</button>
+    <button class="btn sec mini" data-act="crearSala" ${ro || APP.D.salas.length >= 25 ? 'disabled' : ''}>+ Crear sala</button></div>
+   ${ro ? '<div class="aviso">Perfil Observador: acceso de solo lectura (acciones deshabilitadas).</div>' : ''}</div>
+  <div class="card"><div class="row"><input id="busca" placeholder="Buscar sala o alumno…" value="${esc(f.q)}" style="min-width:220px">
+    <select id="festado">${[['todas', 'Todas'], ['lobby', 'Lobby'], ['en_curso', 'En curso'], ['pausada', 'Pausada'], ['finalizada', 'Finalizada / completada']].map(([v, t]) => `<option value="${v}" ${f.estado === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div></div>
+  <div class="grid g4 salas">${salas.map(tarjetaSala).join('') || '<p class="muted">No hay salas con ese filtro.</p>'}</div>
+  <div class="card"><h3 style="margin-top:0">Equipo docente</h3>
+   <table><tr><th class="l">Nombre</th><th class="l">Permiso</th><th class="l">Estado</th></tr>${doc.map(d => `<tr><td class="l">${esc(d.nombre)}</td><td class="l">${d.permiso === 'titular' ? 'Titular' : d.permiso === 'operador' ? 'Operador' : 'Observador'}</td><td class="l">${d.online ? '🟢 En línea' : '⚪ Desconectado'}</td></tr>`).join('')}</table>
+   <p class="muted">${cod}/5 co-docentes. Operador: dirige salas en vivo (sin reiniciar ni gestionar equipo). Observador: solo lectura. Las acciones no permitidas aparecen deshabilitadas con su explicación.</p></div>`;
+};
+
+/* ---------- 3. CONFIGURACIÓN ---------- */
+const CAMPOS_HEREDADOS = ['n_rondas','dt','dp','costo_stock','costo_pendiente','inventario_inicial','pedidos_inicial','max_orden','demanda_inicial','saltos','temporizador_config','restricciones','perfil_reglas','pos_visible','pendientes_visibles'];
+const igualAjuste = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+function ajustesBase() {
+  const clave = 'beergame_ajustes_' + partida().id;
+  let meta;
+  try { meta = JSON.parse(localStorage.getItem(clave) || 'null'); } catch (e) {}
+  if (!meta) {
+    meta = { general: { ...paramsPorDefecto(), perfil_reglas: 'Estándar', pos_visible: false, pendientes_visibles: false }, excepciones: {} };
+    for (const s of APP.D.salas) {
+      const p = { ...paramsDe(s.id), ...s };
+      meta.excepciones[s.id] = CAMPOS_HEREDADOS.filter(k => !igualAjuste(p[k], meta.general[k]));
+    }
+  }
+  return meta;
+}
+function guardarMetadatos(meta) {
+  try { localStorage.setItem('beergame_ajustes_' + partida().id, JSON.stringify(meta)); } catch (e) { /* almacenamiento no disponible: solo se pierde el aviso de "personalizada" */ }
+}
+function valoresCfg(C) {
+  return { ...C.p, perfil_reglas: C.perfil, pos_visible: C.pos, pendientes_visibles: C.pend };
+}
+VISTAS.configGeneral = () => VISTAS.config();
+function nuevaCfg(sid) {
+  const p = paramsDe(sid), s = salaDe(sid);
+  return { sid, p, perfil: s.perfil_reglas, pos: s.pos_visible, pend: s.pendientes_visibles, errs: [] };
+}
+function leerCfg() {
+  const C = APP.cfg; if (!C || !$('#cf_n')) return;
+  const n = id => Number($('#' + id).value), p = C.p;
+  Object.assign(p, { n_rondas: n('cf_n'), dt: n('cf_dt'), dp: n('cf_dp'), costo_stock: n('cf_cs'), costo_pendiente: n('cf_cp'), inventario_inicial: n('cf_inv'),
+    pedidos_inicial: n('cf_ped'), max_orden: n('cf_max'), demanda_inicial: n('cf_di') });
+  p.saltos = p.saltos.map((_, k) => ({ semana: n('cf_ss' + k), demanda: n('cf_sd' + k) }));
+  p.restricciones = { tope: { activo: $('#cf_ta').checked, desde: n('cf_tdes'), duracion: n('cf_tdur'), valor: n('cf_tv') } };
+  p.temporizador_config = { modo: $('#cf_tm').value, inicio: n('cf_ti'), bloque_seg: n('cf_tb') };
+  C.perfil = $('#cf_perfil').value; C.pos = $('#cf_pos').checked; C.pend = $('#cf_pend').checked;
+  const k = $('#cf_k').value; C.k = k === 'manual' ? null : Number(k); C.bots = $('#cf_bots').checked;
+}
+function validarCfg(C) {
+  const p = C.p, e = [], ent = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
+  if (!ent(p.n_rondas, 1, 100)) e.push('N (rondas) debe ser un entero entre 1 y 100.');
+  if (!ent(p.dt, 1, 10)) e.push('Demora_Transporte debe ser un entero entre 1 y 10.');
+  if (!ent(p.dp, 1, 10)) e.push('Demora_Produccion debe ser un entero entre 1 y 10.');
+  if (!ent(p.max_orden, 1, 10000)) e.push('MaxOrden debe ser un entero entre 1 y 10000.');
+  if (!ent(p.inventario_inicial, 0, 10000)) e.push('InventarioInicial debe ser un entero entre 0 y 10000.');
+  if (!ent(p.pedidos_inicial, 0, p.max_orden)) e.push('PedidosInicial debe ser un entero entre 0 y MaxOrden.');
+  if (!ent(p.demanda_inicial, 0, p.max_orden)) e.push('DemandaInicial debe ser un entero entre 0 y MaxOrden.');
+  if (!(p.costo_stock >= 0) || !(p.costo_pendiente >= 0)) e.push('Los costos unitarios deben ser ≥ 0.');
+  const sem = new Set();
+  p.saltos.forEach((s, k) => {
+    if (!ent(s.semana, 1, p.n_rondas)) e.push(`Salto ${k + 1}: SemanaSalto debe estar entre 1 y N.`);
+    if (!ent(s.demanda, 0, p.max_orden)) e.push(`Salto ${k + 1}: DemandaEscalon debe estar entre 0 y MaxOrden.`);
+    if (sem.has(s.semana)) e.push('Las semanas de salto deben ser distintas.'); sem.add(s.semana);
+  });
+  const tp = p.restricciones.tope;
+  if (tp.activo && (!ent(tp.desde, 4, p.n_rondas) || !ent(tp.duracion, 1, p.n_rondas) || !ent(tp.valor, 0, p.max_orden))) e.push('Tope de producción: ronda de inicio ≥ 4 y ≤ N, duración entre 1 y N, tope entre 0 y MaxOrden.');
+  const tc = p.temporizador_config;
+  if (tc.modo !== 'sin' && !ent(tc.inicio, 1, p.n_rondas)) e.push('Ronda de Inicio del Temporizador debe estar entre 1 y N.');
+  if (tc.modo === 'personalizado' && !ent(tc.bloque_seg, 30, 480)) e.push('Temporizador personalizado: entre 30 s y 8 min (480 s).');
+  return e;
+}
+
+const AYUDA_CONFIG = {
+ cf_n:'Cantidad de semanas o rondas que se juegan en la sala.',
+ cf_duracion:'Duración visible para los jugadores, redondeada al siguiente múltiplo de cinco semanas.',
+ cf_dt:'Rondas que tarda un envío en llegar desde el proveedor al siguiente eslabón.',
+ cf_dp:'Rondas que tarda la fábrica en completar un lote de producción.',
+ cf_cs:'Costo en USD por cada unidad de inventario disponible al cierre de una ronda.',
+ cf_cp:'Costo en USD por cada unidad pendiente de entregar al cierre de una ronda.',
+ cf_inv:'Unidades de inventario físico con las que comienza cada rol.',
+ cf_ped:'Cantidad inicial usada para precargar los pedidos y las recepciones de las primeras rondas.',
+ cf_max:'Cantidad máxima de unidades que un jugador puede pedir en una ronda.',
+ cf_di:'Demanda del cliente final al comienzo, antes del primer cambio.',
+ cf_ss:'Ronda a partir de la cual se aplica el nuevo valor de demanda del cliente final.',
+ cf_sd:'Cantidad de unidades que demanda el cliente final desde esta ronda.',
+ cf_perfil:'Reglas predefinidas para las demoras y la información visible.',
+ cf_pos:'Permite ver la demanda del cliente final.',
+ cf_pend:'Permite ver los pendientes de los demás eslabones.',
+ cf_ta:'Mientras la restricción esté activa, la fábrica recibirá la cantidad solicitada hasta el máximo de producción establecido. Por ejemplo, con una máxima de 2 unidades, si solicita 4 recibirá 2; si solicita 1 recibirá 1.',
+ cf_tv:'Máximo de unidades que la fábrica puede producir por ronda mientras esté activo el límite.',
+ cf_tdes:'Primera ronda en la que se aplica el tope de producción.',
+ cf_tdur:'Cantidad de rondas durante las que se aplica el tope.',
+ cf_k:'Rondas consecutivas sin confirmar necesarias para asignar el rol a un bot. En modo solo manual decide el docente.',
+ cf_bots:'Activa el ajuste configurado para los pedidos automáticos de los bots.',
+ cf_tm:'Define si las rondas tienen límite de tiempo y qué duración se utiliza.',
+ cf_ti:'Primera ronda a partir de la cual se aplica el temporizador.',
+ cf_tb:'Tiempo en segundos para cada ronda con temporizador personalizado.'
+};
+function cerrarAyudasConfig() {
+ document.querySelectorAll('.ayuda-campo.abierta').forEach(c => {
+  c.classList.remove('abierta'); c.querySelector('button').setAttribute('aria-expanded','false');
+ });
+}
+
+function prepararAyudasVariacion() {
+ $('#app').querySelectorAll('[data-ayuda-variacion]').forEach((titulo, i) => {
+  const cont=document.createElement('span'); cont.className='ayuda-campo';
+  const boton=document.createElement('button'); boton.type='button'; boton.className='ayuda-boton'; boton.textContent='?';
+  boton.setAttribute('aria-label','Ayuda sobre la variación de demanda');
+  boton.setAttribute('aria-expanded','false');
+  const ayuda=document.createElement('span'); ayuda.className='ayuda-texto'; ayuda.id='ayuda_variacion_'+i;
+  ayuda.setAttribute('role','tooltip');
+  ayuda.textContent='Define un cambio en la demanda del cliente final. Seleccioná la ronda en que comienza y la nueva cantidad de unidades solicitadas.';
+  boton.setAttribute('aria-controls',ayuda.id); cont.append(boton,ayuda); titulo.after(cont);
+  boton.addEventListener('click',e => {
+   e.preventDefault(); e.stopPropagation(); const abrir=!cont.classList.contains('abierta');
+   cerrarAyudasConfig(); cont.classList.toggle('abierta',abrir); boton.setAttribute('aria-expanded',String(abrir));
+  });
+ });
+}
+
+function prepararAyudasConfig() {
+ prepararAyudasVariacion();
+ const raiz = $('#app');
+ raiz.querySelectorAll('[id^="cf_"]').forEach(campo => {
+  const id=campo.id, clave=/^cf_(ss|sd)\d+$/.test(id) ? id.replace(/\d+$/,'') : id;
+  const texto=AYUDA_CONFIG[clave]; if(!texto) return;
+  let etiqueta=campo.closest('label') || raiz.querySelector('label[for="'+id+'"]');
+  if(!etiqueta && campo.previousElementSibling?.tagName==='LABEL') etiqueta=campo.previousElementSibling;
+  if(!etiqueta) return;
+  etiqueta.style.display='inline-block';
+  const cont=document.createElement('span'); cont.className='ayuda-campo';
+  const boton=document.createElement('button'); boton.type='button'; boton.className='ayuda-boton'; boton.textContent='?';
+  boton.setAttribute('aria-label','Ayuda: '+(campo.labels?.[0]?.textContent || etiqueta.textContent));
+  boton.setAttribute('aria-expanded','false');
+  const ayuda=document.createElement('span'); ayuda.className='ayuda-texto'; ayuda.id='ayuda_'+id;
+  ayuda.setAttribute('role','tooltip'); ayuda.textContent=texto; boton.setAttribute('aria-controls',ayuda.id);
+  cont.append(boton,ayuda); etiqueta.insertAdjacentElement('afterend',cont);
+  if(etiqueta.closest('.reglas-grid')) {
+   const cabecera=document.createElement('div'); cabecera.className='regla-etiqueta';
+   etiqueta.before(cabecera); cabecera.append(etiqueta,cont);
+  }
+  boton.addEventListener('click',e => {
+   e.preventDefault(); e.stopPropagation(); const abrir=!cont.classList.contains('abierta');
+   cerrarAyudasConfig(); cont.classList.toggle('abierta',abrir); boton.setAttribute('aria-expanded',String(abrir));
+  });
+ });
+}
+document.addEventListener('click',e => { if(!e.target.closest('.ayuda-campo')) cerrarAyudasConfig(); });
+document.addEventListener('keydown',e => { if(e.key==='Escape') cerrarAyudasConfig(); });
+
+VISTAS.config = () => {
+  const C = APP.cfg; if (!C) return '<p>Elegí una sala.</p>';
+  const s = C.general ? { nombre: 'Partida', estado: 'lobby' } : salaDe(C.sid), p = C.p, bloq = s.estado !== 'lobby' || !puedeOperar(), dis = bloq ? 'disabled' : '';
+  const k = C.k !== undefined ? C.k : partida().umbral_k, bots = C.bots !== undefined ? C.bots : partida().bots_ajuste_on;
+  const inp = (id, lab, v, extra) => `<div><label for="${id}">${lab}</label><input id="${id}" type="number" step="${extra || 1}" value="${v}" ${dis} style="width:100%"></div>`;
+  return `<div class="row sp"><h2>Configuración: ${esc(s.nombre)} ${C.general ? '' : badge(s.estado)}</h2><button class="btn sec" data-act="irAdmin">← Volver al panel</button></div>
+  ${C.general ? '<div class="info">Al guardar, estos valores reemplazan la configuración de todas las salas en lobby. Después podés personalizar una sala desde Configurar. Las salas iniciadas conservan sus valores.</div>' : ''}
+  ${bloq ? `<div class="aviso">🔒 ${s.estado !== 'lobby' ? 'La sala ya no está en lobby: los parámetros quedaron bloqueados en la instantánea (solo lectura).' : 'Tu permiso es de solo lectura: no podés modificar la configuración.'}</div>` : ''}
+  ${!C.general && !bloq ? (() => { const ex = (ajustesBase().excepciones || {})[C.sid] || []; return ex.length ? `<div class="info">Esta sala difiere de los ajustes generales en: ${ex.map(esc).join(', ')}. <button class="btn sec mini" data-act="heredarGeneral">↩ Usar valores generales</button></div>` : ''; })() : ''}
+  ${C.errs.length ? `<div class="errs"><b>Revisá estos datos:</b><ul>${C.errs.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}
+  <div class="card"><h3 style="margin-top:0">Reglas del juego</h3><div class="grid g3 reglas-grid">
+   ${inp('cf_n', 'Rondas', p.n_rondas)}
+   <div><label for="cf_duracion">Duración aproximada visible</label><input id="cf_duracion" value="alrededor de ${duracionAproximada(p.n_rondas)} semanas" disabled style="width:100%"></div>
+   ${inp('cf_dt', 'Demora del Transporte (DT)', p.dt)}${inp('cf_dp', 'Demora de Producción (DP)', p.dp)}
+   <div><label for="cf_cs">Costo Unitario de Mantener Inventario</label><div style="display:flex;align-items:center;gap:6px"><span>USD</span><input id="cf_cs" type="number" step="0.01" value="${p.costo_stock}" ${dis} style="width:100%"></div></div><div><label for="cf_cp">Costo por Unidad Pendiente</label><div style="display:flex;align-items:center;gap:6px"><span>USD</span><input id="cf_cp" type="number" step="0.01" value="${p.costo_pendiente}" ${dis} style="width:100%"></div></div>
+   ${inp('cf_inv', 'Inventario Inicial (unidades)', p.inventario_inicial)}${inp('cf_ped', 'Pedidos Iniciales (unidades)', p.pedidos_inicial)}${inp('cf_max', 'Máxima Cantidad de Unidades Permitidas', p.max_orden)}</div>
+   <p class="muted">No existe demora de información: el pedido emitido al cierre de t llega al proveedor al abrir t+1.</p></div>
+  <div class="card"><h3 style="margin-top:0">Demanda del Cliente Final (escalonada)</h3><div class="grid g3">${inp('cf_di', 'Demanda Inicial', p.demanda_inicial)}</div>
+   ${p.demanda_inicial !== p.pedidos_inicial ? '<div class="aviso">DemandaInicial ≠ PedidosInicial: el sistema no iniciará en equilibrio estacionario.</div>' : ''}
+   ${p.saltos.map((x, k) => `<div class="row" style="margin-top:6px"><b data-ayuda-variacion>Variación de la Demanda ${k + 1}${k === 0 ? ' (Obligatorio)' : ''}</b>
+     <label style="margin:0">Ronda</label><input id="cf_ss${k}" type="number" value="${x.semana}" ${dis} style="width:80px">
+     <label style="margin:0">Nueva Demanda</label><input id="cf_sd${k}" type="number" value="${x.demanda}" ${dis} style="width:90px">
+     ${k > 0 && !bloq ? `<button class="btn sec mini" data-act="quitarSalto" data-k="${k}">Quitar</button>` : ''}</div>`).join('')}
+   ${!bloq ? '<div style="margin-top:8px"><button class="btn sec mini" data-act="addSalto">+ Agregar salto</button></div>' : ''}</div>
+  <div class="card"><h3 style="margin-top:0">Perfil de reglas y visibilidad</h3><div class="grid g3">
+   <div><label for="cf_perfil">Perfil</label><select id="cf_perfil" data-chg="perfil" ${dis}>${Object.keys(PERFILES).map(x => `<option ${C.perfil === x ? 'selected' : ''}>${x}</option>`).join('')}</select></div>
+   <div><label><input type="checkbox" id="cf_pos" ${C.pos ? 'checked' : ''} ${dis}> Mostrar demanda del consumidor final (POS)</label>
+   <label><input type="checkbox" id="cf_pend" ${C.pend ? 'checked' : ''} ${dis}> Mostrar pendientes del resto de los eslabones</label></div></div>
+   <p class="muted">Si cambiás DT/DP/POS/Pendientes a mano, el perfil pasa a «Personalizado».</p></div>
+  <div class="card"><h3 style="margin-top:0">Restricción de abastecimiento: TopeProduccion (Fábrica)</h3><div class="grid g3">
+   <div><label><input type="checkbox" id="cf_ta" ${p.restricciones.tope.activo ? 'checked' : ''} ${dis}> Activar tope de producción</label></div>
+   ${inp('cf_tv', 'Máxima Producción (unidades)', p.restricciones.tope.valor)}${inp('cf_tdes', 'Desde la ronda (mín. 4)', p.restricciones.tope.desde)}${inp('cf_tdur', 'Duración (rondas)', p.restricciones.tope.duracion)}</div>
+   <p class="muted">Durante las rondas activas ProduccionIngresada = MIN(PedidosRealizados, Tope); el excedente se descarta. El retraso logístico queda para una próxima versión.</p></div>
+  <div class="card"><h3 style="margin-top:0">Abandono, bots y temporizador</h3><div class="grid g3 reglas-grid abandono-grid">
+   <div><label for="cf_k">Umbral de abandono automático (K)</label><select id="cf_k" ${dis}>${[...Array(10)].map((_, i) => `<option value="${i + 1}" ${k === i + 1 ? 'selected' : ''}>${i + 1} rondas</option>`).join('')}<option value="manual" ${k === null ? 'selected' : ''}>Solo manual</option></select></div>
+   <div><label for="cf_bots">Ajuste de pedidos de bots</label><div class="casilla"><input type="checkbox" id="cf_bots" ${bots ? 'checked' : ''} ${dis}><label for="cf_bots">Activado (por defecto desactivado)</label></div></div>
+   <div><label for="cf_tm">Temporizador</label><select id="cf_tm" ${dis}>${[['sin', 'Sin temporizador'], ['estandar', 'Estándar'], ['extendido', 'Extendido (doble)'], ['personalizado', 'Personalizado']].map(([v, t]) => `<option value="${v}" ${p.temporizador_config.modo === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+   ${inp('cf_ti', 'Ronda de Inicio del Temporizador', p.temporizador_config.inicio)}${inp('cf_tb', 'Duración personalizada (segundos, 30–480)', p.temporizador_config.bloque_seg)}</div>
+   <p class="muted">Estándar: sin límite antes de la ronda de inicio; 4 min en t=4..9, 3 min en t=10..19 y 2 min desde t=20. Los cambios de esta pantalla se guardan en la configuración seleccionada.</p></div>
+  ${bloq ? '' : C.general ? '<div class="row"><button class="btn ok" data-act="guardarGeneral">💾 Guardar ajustes generales</button></div>' :
+    `<div class="row"><button class="btn ok" data-act="guardarCfg">💾 Guardar configuración de la sala</button></div>`}`;
+};
+
+/* ---------- 4. LOBBY ---------- */
+function diagramaCadena(sid, modo) {
+  const s = salaDe(sid), yoA = miAsiento();
+  const nodos = [1, 2, 3, 4].map(i => {
+    const a = asiento(sid, i), mio = yoA && yoA.sala_id === sid && yoA.rol === i;
+    const libre = !a, clk = libre && modo === 'jugador' && s.estado === 'lobby';
+    return `<div class="nodo ${libre ? 'libre' : ''} ${mio ? 'mio' : ''} ${a && a.estado_asiento.startsWith('bot') ? 'bot' : ''}" ${clk ? `data-act="tomarRol" data-sid="${sid}" data-rol="${i}" tabindex="0" role="button"` : ''}>
+      <div class="muted">Rol ${i}</div><b>${rolNombre(i)}</b><div style="margin-top:6px">${mio ? '✅ Vos: ' + esc(a.nombre_jugador) : textoAsiento(a)}</div>
+      ${clk ? '<div class="muted">Tocá para elegir</div>' : ''}</div>`;
+  });
+  return `<div class="cadena"><div class="nodo" style="background:#f7f7e8;min-width:100px"><div class="muted">Cliente</div><b>Cliente Final</b></div>
+   ${nodos.map((n, k) => `<div class="flecha">←pedidos<br>envíos→</div>${n}`).join('').replace(/^/, '')}
+   <div class="flecha">←</div><div class="nodo" style="background:#f7f7e8;min-width:100px"><div class="muted">Fábrica</div><b>Materia prima</b><div class="muted">ilimitada</div></div></div>`;
+}
+VISTAS.lobby = () => {
+  const admin = APP.yo && APP.yo.tipo === 'admin', yoA = miAsiento();
+  const sid = admin ? APP.salaId : (yoA ? yoA.sala_id : APP.salaId);
+  const P = partida();
+  const tabs = [['objetivo', 'Objetivo y costos'], ['cadena', 'Diagrama de la cadena'], ['rol', 'Tu rol'], ['reglas', 'Reglas']];
+  const cuerpoTab = () => {
+    const s = sid ? salaDe(sid) : null, N = s ? paramsDe(sid).n_rondas : 36;
+    if (APP.lobbyTab === 'objetivo') return `<p>Sos un eslabón de una cadena de suministro. Cada semana (ronda) recibís mercadería, te llega un pedido de tu cliente, el sistema despacha todo lo posible y vos decidís <b>cuánto pedir</b> a tu proveedor.</p><p>Tener stock cuesta <b>$0,50</b> por unidad y semana; deber unidades a tu cliente cuesta <b>$1,00</b> por unidad y semana. El objetivo del equipo es minimizar el costo total de la cadena.</p>`;
+    if (APP.lobbyTab === 'cadena') return `<p>Los pedidos viajan hacia la Fábrica y la mercadería hacia el Cliente Final. No se pueden saltar eslabones.</p>${s ? diagramaCadena(sid, 'ver') : ''}`;
+    if (APP.lobbyTab === 'rol') { const r = yoA ? yoA.rol : null; return r ? `<p>Sos el <b>${rolNombre(r)}</b>. Le comprás a: <b>${esc(compraA(r))}</b>. Le vendés a: <b>${esc(vendeA(r))}</b>.</p>` : '<p>Todavía no elegiste rol.</p>'; }
+    return `<ul><li><b>Prohibido comunicarte</b> con tu equipo durante la partida: la única comunicación válida es el flujo de pedidos y entregas.</li><li>Duración: alrededor de <b>${duracionAproximada(N)} semanas</b>.</li><li>Una vez confirmado, un pedido no se puede cancelar.</li><li>Nunca vas a ver los datos de otros eslabones mientras se juega.</li></ul>`;
+  };
+  const tabsH = `<div class="tabs">${tabs.map(([k, t]) => `<div class="tab ${APP.lobbyTab === k ? 'on' : ''}" tabindex="0" role="tab" data-act="lobbyTab" data-k="${k}">${t}</div>`).join('')}</div><div class="card">${cuerpoTab()}</div>`;
+  // Sin sala elegida (jugador)
+  if (!sid) {
+    const lista = APP.D.salas.map(s => { const ocu = asientosDe(s.id).length, ok = s.estado === 'lobby' && ocu < 4;
+      return `<div class="card"><div class="row sp"><b>${esc(s.nombre)}</b>${badge(s.estado)}</div><div class="muted">${ocu}/4 roles ocupados · ${nBots(s.id)} bot(s)</div>
+      <div style="margin-top:8px">${ok ? `<button class="btn" data-act="elegirSala" data-sid="${s.id}">Entrar a esta sala</button>` : '<span class="muted">Partida en curso o sala llena, no es posible unirse</span>'}</div></div>`; }).join('');
+    return `<h2>Lobby · partida <code>${esc(P.codigo)}</code></h2><p>Hola, <b>${esc(APP.yo.nombre)}</b>. Elegí una sala o dejá que el sistema te asigne una.</p>
+      <div class="row" style="margin-bottom:10px"><button class="btn ok" data-act="salaAzar">🎲 Asignación automática de sala</button></div><div class="grid g4">${lista}</div>${tabsH}`;
+  }
+  const s = salaDe(sid), as = asientosDe(sid);
+  const mi = yoA && yoA.sala_id === sid ? yoA : null;
+  let acc = '';
+  if (admin) acc = `<button class="btn sec" data-act="irAdmin">← Panel</button> <button class="btn" data-act="completarBotsSala" data-sid="${sid}" ${puedeOperar() ? '' : 'disabled'}>🤖 Completar con bots</button> <button class="btn ok" data-act="iniciar" data-sid="${sid}" ${puedeOperar() ? '' : 'disabled'}>▶ Iniciar sala</button>`;
+  else if (mi) acc = `<button class="btn sec" data-act="salirSala">Cambiar de sala</button> <button class="btn sec" data-act="rolAzar" data-sid="${sid}">🎲 Rol al azar</button>`;
+  else acc = `<button class="btn sec" data-act="salirSala">← Volver a la lista de salas</button> <button class="btn sec" data-act="rolAzar" data-sid="${sid}">🎲 Rol al azar</button>`;
+  let estado = '';
+  if (!admin && s.estado === 'lobby') estado = as.length < 4 ? `<div class="info">Faltan ${4 - as.length} rol(es) por ocupar. Esperando a que se inicie la partida…</div>` : '<div class="info">Sala completa. Esperando a que el Administrador inicie la partida…</div>';
+  if (!admin && s.estado !== 'lobby') estado = `<div class="info">La sala está <b>${ESTADOS[s.estado].toLowerCase()}</b>. ${mi ? '<button class="btn mini" data-act="irJugador">Ir al tablero</button>' : 'Partida en curso o sala llena, no es posible unirse.'}</div>`;
+  const comp = '';
+  const pin = mi && mi.pin ? `<div class="aviso">Tu PIN de reconexión: <b>${esc(mi.pin)}</b> (guardalo por si cambiás de dispositivo).</div>` : '';
+  return `<div class="row sp"><h2>${admin ? 'Lobby (Administrador)' : 'Lobby'} · ${esc(s.nombre)} ${badge(s.estado)}</h2><div class="row">${acc}</div></div>
+   <p class="muted">Partida <code>${esc(P.codigo)}</code></p>${estado}${pin}
+   <div class="card"><h3 style="margin-top:0">Roles de la cadena</h3>${diagramaCadena(sid, admin ? 'admin' : 'jugador')}
+   ${admin ? `<table style="margin-top:10px"><tr><th class="l">Rol</th><th class="l">Ocupante</th><th class="l"></th></tr>${[1, 2, 3, 4].map(i => { const a = asiento(sid, i); return `<tr><td class="l">${rolNombre(i)}</td><td class="l">${textoAsiento(a)}${a && a.pin ? ' <span class="muted">PIN ' + esc(a.pin) + '</span>' : ''}</td><td class="l">${a && s.estado === 'lobby' ? `<button class="btn sec mini" data-act="liberar" data-id="${a.id}" data-sid="${sid}">Liberar</button>` : ''}</td></tr>`; }).join('')}</table>` : ''}</div>
+   ${comp}${tabsH}`;
+};
+
+/* ---------- 5. TABLERO DEL JUGADOR ---------- */
+function tablaHist(id, cab, filas) {
+  return `<div class="row sp"><span class="muted">Historial 1..t</span><button class="btn sec mini" data-act="copiar" data-t="${id}">📋 Copiar tabla</button></div>
+  <div class="scroll"><table id="${id}"><tr>${cab.map((h, k) => `<th class="${k ? '' : 'l'}">${h}</th>`).join('')}</tr>${filas.map(f => `<tr>${f.map((x, k) => `<td class="${k ? '' : 'l'}">${x}</td>`).join('')}</tr>`).join('')}</table></div>`;
+}
+const flecha = (a, b, inv) => { if (b == null) return ''; const d = a - b; if (!d) return '<span class="delta muted">= igual</span>'; const mal = inv ? d < 0 : d > 0; return `<span class="delta" style="color:${mal ? 'var(--mal)' : 'var(--ok)'}">${d > 0 ? '▲ +' : '▼ '}${num(d)}</span>`; };
+VISTAS.jugador = () => {
+  const lec = APP.lectura; let sid, rol, a;
+  if (lec) { sid = lec.sid; rol = lec.rol; a = asiento(sid, rol); }
+  else { a = miAsiento(); if (!a) return '<div class="card">Todavía no tenés un asiento. <button class="btn" data-act="irLobby">Ir al lobby</button></div>'; sid = a.sala_id; rol = a.rol; }
+  const s = salaDe(sid);
+  if (!s) { APP.lectura = null; return '<div class="card">La sala ya no existe. <button class="btn" data-act="irLobby">Ir al lobby</button></div>'; }
+  if (s.estado === 'lobby') return `<div class="card"><h2>Esperando a que se inicie la partida</h2><button class="btn" data-act="irLobby">Ir al lobby</button></div>`;
+  const c = calc(sid), fin = s.estado === 'finalizada', N = c.p.n_rondas;
+  const t = Math.min(s.ronda_actual, c.rows.length - 1), tv = fin ? Math.max(c.M, 1) : t;
+  const r = c.rows[tv][rol], prev = tv > 1 ? c.rows[tv - 1][rol] : null;
+  const miOrd = c.ord[tv] ? c.ord[tv][rol] : null, previa = tv > 1 ? c.ord[tv - 1][rol] : null;
+  const faltan = [1, 2, 3, 4].filter(i => !(c.ord[tv] && c.ord[tv][i] != null)).length;
+  const bloqueado = !!lec || fin || s.estado === 'pausada' || miOrd != null || (a && a.estado_asiento === 'bot_abandono');
+  const limite = limiteTemporizador(c.p.temporizador_config, tv);
+  let top = `<div class="row sp"><div><h2 style="margin-bottom:4px">${rolNombre(rol)} · ${esc(s.nombre)}</h2>
+    <div class="muted">Le comprás a: <b>${esc(compraA(rol))}</b> · Le vendés a: <b>${esc(vendeA(rol))}</b></div></div>
+    <div style="text-align:right"><div><b>${fin ? 'Partida finalizada' : 'Semana ' + t}</b> · ${badge(s.estado)}</div><div class="muted">Duración: alrededor de ${duracionAproximada(N)} semanas</div></div></div>`;
+  if (lec) top += `<div class="info">👁 Modo lectura: estás viendo la pantalla del rol ${rolNombre(rol)} (${esc(a ? a.nombre_jugador : '')}). <button class="btn sec mini" data-act="irAdmin">Volver al panel</button></div>`;
+  if (a && a.estado_asiento === 'bot_abandono' && !lec) top += '<div class="aviso">Tu asiento fue reasignado a un bot por inactividad; solicitá autorización al docente.</div>';
+  if (a && a.estado_asiento === 'ausente_temporal' && !lec) top += `<div class="aviso">Estuviste ausente en ${a.ausencias_consecutivas} ronda(s) y se repitió tu pedido anterior. Confirmá tu pedido para volver a estar activo.</div>`;
+  if (a && a.estado_asiento === 'bot_inicial' && !lec) top += '<div class="info">🤖 Este asiento lo opera un bot (modo demo). Si confirmás un pedido, el asiento pasa a ser tuyo.</div>';
+  if (fin) top += `<div class="info">La sala finalizó: ya podés ver la cadena completa. <button class="btn mini" data-act="irReportes" data-sid="${sid}">📊 Ver reportes</button></div>`;
+  const tabs = [['tablero', 'Tablero principal'], ['inventario', 'Inventario y Envíos'], ['pedidos', 'Pedidos y Pendientes'], ['costos', 'Costos'], ['instrucciones', 'Instrucciones']];
+  top += `<div class="tabs" role="tablist">${tabs.map(([k, n]) => `<div class="tab ${APP.tab === k ? 'on' : ''}" role="tab" data-act="tab" data-k="${k}">${n}</div>`).join('')}</div>`;
+  const hist = [];
+  for (let k = 1; k <= tv; k++) hist.push(c.rows[k][rol]);
+  let cuerpo = '';
+  if (APP.tab === 'tablero') {
+    const st = (n, v, ex) => `<div class="stat"><div class="n">${n}</div><div class="v">${v}</div>${ex || ''}</div>`;
+    const deuda = r.pendientes > 0;
+    cuerpo = `<div class="grid g3">
+      ${st('Recibido', num(r.unidades_recibidas), flecha(r.unidades_recibidas, prev && prev.unidades_recibidas, false))}
+      ${st('Demanda entrante', num(r.demanda), flecha(r.demanda, prev && prev.demanda, true))}
+      ${st('Despachado', num(r.pedidos_salientes), flecha(r.pedidos_salientes, prev && prev.pedidos_salientes, false))}
+      ${st('Stock disponible', num(r.inventario), flecha(r.inventario, prev && prev.inventario, false))}
+      <div class="stat" ${deuda ? 'style="border:2px solid var(--mal);background:#fdecea"' : ''}><div class="n">Adeudado</div><div class="v" style="${deuda ? 'color:var(--mal)' : ''}">${deuda ? '⚠ ' : ''}${num(r.pendientes)}</div>${deuda ? '<div class="alerta" style="margin-top:6px">ADEUDADO: debés unidades a tu cliente</div>' : '<div class="muted">Sin deuda</div>'}</div>
+      ${st('Pedido realizado (semana anterior)', previa == null ? (tv === 1 ? num(c.p.pedidos_inicial) + ' (inicial)' : '–') : num(previa), '<div class="muted">Aclaración: lo que recibís puede ser menos de lo que pediste.</div>')}
+      ${st('Costo de la semana', usd(r.costo_semanal), flecha(r.costo_semanal, prev && prev.costo_semanal, false))}
+      ${st('Costo acumulado', usd(r.costo_acumulado))}</div>`;
+    if (salaDe(sid).pos_visible) cuerpo += `<div class="info">📈 Demanda del consumidor final (POS) esta semana: <b>${num(demandaCliente(c.p, tv))}</b></div>`;
+    if (salaDe(sid).pendientes_visibles) cuerpo += `<div class="info">Pendientes de los demás eslabones: ${[1, 2, 3, 4].filter(i => i !== rol).map(i => `${rolNombre(i)}: <b>${num(c.rows[tv][i].pendientes)}</b>`).join(' · ')}</div>`;
+    let orden;
+    if (miOrd != null) orden = `<div class="info">✅ Pedido registrado: <b>${num(miOrd)}</b> unidades. ${faltan ? `Esperando la decisión de otros (${faltan} rol${faltan > 1 ? 'es' : ''} sin confirmar).` : 'Todas las órdenes están completas.'}</div>`;
+    else if (fin) orden = '<div class="info">La sala finalizó.</div>';
+    else orden = `<div class="row"><label for="pedido" style="margin:0"><b>¿Cuánto pedís en la semana ${tv}?</b></label><input id="pedido" type="number" min="0" max="${c.p.max_orden}" step="1" inputmode="numeric" style="width:120px" ${bloqueado ? 'disabled' : ''}>
+      <button class="btn ok" data-act="confirmarPedido" ${bloqueado ? 'disabled' : ''}>Confirmar pedido</button></div><div class="muted">Entero entre 0 y ${c.p.max_orden}. Una vez confirmado no se puede cancelar.</div>`;
+    cuerpo += `<div class="card" style="margin-top:12px"><h3 style="margin-top:0">Tu decisión</h3>${limite && !lec && !fin ? `<div id="tlabel" class="muted"></div><div class="bar"><i id="tbar"></i></div><br>` : ''}${orden}</div>`;
+    cuerpo += `<div class="card"><h3 style="margin-top:0">Pedidos y demanda recibida</h3>${grafico([{ n: 'Pedido realizado', c: COLORES[0], v: serieOrd(c.ord, tv, rol) }, { n: 'Demanda entrante', c: COLORES[1], d: '6 3', v: hist.map(x => x.demanda) }], { xmax: tv, titulo: 'Pedidos y demanda' })}</div>`;
+  } else if (APP.tab === 'inventario') {
+    cuerpo = `<div class="card">${grafico([{ n: 'Stock disponible', c: COLORES[0], v: hist.map(x => x.inventario) }, { n: 'Recibido', c: COLORES[2], d: '6 3', v: hist.map(x => x.unidades_recibidas) }, { n: 'Despachado', c: COLORES[1], d: '2 3', v: hist.map(x => x.pedidos_salientes) }], { xmax: tv, titulo: 'Inventario y envíos' })}
+      ${tablaHist('tb_inv', ['Semana', 'Recibido', 'Demanda entrante', 'Despachado', 'Stock disponible'], hist.map(x => [x.t, num(x.unidades_recibidas), num(x.demanda), num(x.pedidos_salientes), num(x.inventario)]))}</div>`;
+  } else if (APP.tab === 'pedidos') {
+    cuerpo = `<div class="card">${grafico([{ n: 'Pedido realizado', c: COLORES[0], v: serieOrd(c.ord, tv, rol) }, { n: 'Adeudado', c: COLORES[1], d: '6 3', v: hist.map(x => x.pendientes) }], { xmax: tv, titulo: 'Pedidos y pendientes' })}
+      ${tablaHist('tb_ped', ['Semana', 'Pedido realizado', 'Adeudado'], hist.map(x => [x.t, c.ord[x.t] && c.ord[x.t][rol] != null ? num(c.ord[x.t][rol]) : '–', x.pendientes > 0 ? `⚠ ${num(x.pendientes)} ADEUDADO` : '0']))}</div>`;
+  } else if (APP.tab === 'costos') {
+    cuerpo = `<div class="card"><div class="grid g3"><div class="stat"><div class="n">Costo de stock acumulado</div><div class="v">${usd(hist.reduce((x, y) => x + y.costo_inventario, 0))}</div></div><div class="stat"><div class="n">Costo por adeudado acumulado</div><div class="v">${usd(hist.reduce((x, y) => x + y.costo_pendiente, 0))}</div></div><div class="stat"><div class="n">Costo total</div><div class="v">${usd(r.costo_acumulado)}</div></div></div>
+      ${grafico([{ n: 'Costo semanal', c: COLORES[1], v: hist.map(x => x.costo_semanal) }, { n: 'Costo acumulado', c: COLORES[0], v: hist.map(x => x.costo_acumulado) }], { xmax: tv, titulo: 'Costos', y: 'USD' })}
+      ${tablaHist('tb_cos', ['Semana', 'Costo de stock', 'Costo por adeudado', 'Costo semanal', 'Costo acumulado'], hist.map(x => [x.t, usd(x.costo_inventario), usd(x.costo_pendiente), usd(x.costo_semanal), usd(x.costo_acumulado)]))}</div>`;
+  } else {
+    cuerpo = `<div class="card"><h3 style="margin-top:0">Instrucciones</h3><ol><li>Cada semana recibís mercadería y un pedido de tu cliente.</li><li>El sistema despacha automáticamente todo lo que puede.</li><li>Vos decidís cuánto pedir a tu proveedor (o producir, si sos la Fábrica).</li><li>Guardar stock cuesta $0,50 por unidad por semana; deber unidades cuesta $1,00 por unidad por semana.</li><li>No podés comunicarte con tu equipo durante la partida.</li></ol><p class="muted">Duración: alrededor de ${duracionAproximada(N)} semanas.</p></div>`;
+  }
+  const pausa = s.estado === 'pausada' ? `<div class="pausa" role="alert"><div>⏸ <b>Partida en pausa</b><br><span style="font-size:16px">El docente pausó la partida. No se pueden enviar pedidos por ahora.</span></div></div>` : '';
+  return top + cuerpo + pausa;
+};
+
+/* ---------- 6. REPORTES ---------- */
+VISTAS.reportes = () => {
+  const esAdm = !!(APP.yo && APP.yo.tipo === 'admin'), miA = miAsiento();
+  // Asimetría de información: el jugador solo ve el reporte de SU sala y recién cuando finalizó.
+  const cand = APP.D.salas.filter(s => s.estado !== 'lobby' && calc(s.id).M > 0 && (esAdm || (miA && s.id === miA.sala_id && s.estado === 'finalizada')));
+  if (!cand.length) return `<div class="card"><h2>Reportes</h2><p>${esAdm ? 'Todavía no hay salas con rondas completadas.' : 'Los reportes de tu sala estarán disponibles cuando la partida finalice.'}</p>${esAdm ? '' : '<button class="btn sec" data-act="irJugador">← Volver</button>'}</div>`;
+  if (!APP.repSala || !cand.find(s => s.id === APP.repSala)) APP.repSala = (cand.find(s => s.estado === 'finalizada') || cand[0]).id;
+  const sid = APP.repSala, s = salaDe(sid), c = calc(sid), M = c.M, p = c.p;
+  const bw = bullwhip(p, c.rows, c.ord, M), bm = benchmarks(p, M), tot = costoTotal(c.rows, M);
+  const rows = c.rows, rol = APP.repRol;
+  const adm = APP.yo && APP.yo.tipo === 'admin';
+  const cls = claseLatigo(c.ord, M);
+  const comp = cand.map(x => { const cc = calc(x.id), ords = APP.D.ordenes.filter(o => o.sala_id === x.id && o.t <= cc.M), auto = ords.filter(o => o.origen !== 'manual').length;
+    return { x, cc, tot: costoTotal(cc.rows, cc.M), pct: ords.length ? Math.round(100 * auto / ords.length) : 0, cls: x.estado === 'finalizada' ? claseLatigo(cc.ord, cc.M) : '—' }; });
+  const fin = comp.filter(z => z.x.estado === 'finalizada'), mn = fin.length ? Math.min(...fin.map(z => z.tot)) : null, mx = fin.length ? Math.max(...fin.map(z => z.tot)) : null;
+  const sg = (n, k) => [1, 2, 3, 4].map(i => ({ n: rolNombre(i), c: COLORES[i - 1], d: DASH[i - 1], v: serieRol(rows, M, k, i) }));
+  const neto = [1, 2, 3, 4].map(i => ({ n: rolNombre(i), c: COLORES[i - 1], d: DASH[i - 1], v: serieRol(rows, M, 'inventario', i).map((v, k) => v - rows[k + 1][i].pendientes) }));
+  const dcl = []; for (let t = 1; t <= M; t++) dcl.push(demandaCliente(p, t));
+  const ped = [{ n: 'Demanda del Cliente Final', c: '#000', d: '1 4', v: dcl }, ...[1, 2, 3, 4].map(i => ({ n: 'Pedidos ' + rolNombre(i), c: COLORES[i - 1], d: DASH[i - 1], v: serieOrd(c.ord, M, i) }))];
+  return `<div class="row sp"><h2>Reportes post-juego</h2><div class="row"><select id="repsala" data-chg="repSala">${cand.map(x => `<option value="${x.id}" ${x.id === sid ? 'selected' : ''}>${esc(x.nombre)} (${ESTADOS[x.estado]})</option>`).join('')}</select>
+   <button class="btn sec" data-act="${adm ? 'irAdmin' : 'irJugador'}">← Volver</button></div></div>
+  ${s.estado !== 'finalizada' ? '<div class="aviso">Esta sala todavía no finalizó: se muestran solo las rondas completadas (vista del docente).</div>' : ''}
+  <div class="card"><div class="row sp"><div><b>${esc(s.nombre)}</b> · perfil ${esc(s.perfil_reglas)} · rondas completadas: ${M} · ${esc(cls)}</div>
+   <div class="row"><button class="btn sec mini" data-act="csv" data-sid="${sid}">⬇ CSV</button><button class="btn sec mini" data-act="json" data-sid="${sid}">⬇ JSON</button></div></div></div>
+  <div class="grid g2"><div class="card"><h3 style="margin-top:0">Costo semanal por rol</h3>${grafico(sg('Costo semanal', 'costo_semanal'), { xmax: M, y: 'USD', titulo: 'Costo semanal' })}</div>
+   <div class="card"><h3 style="margin-top:0">Costo acumulado por rol</h3>${grafico(sg('Costo acumulado', 'costo_acumulado'), { xmax: M, y: 'USD', titulo: 'Costo acumulado' })}</div>
+   <div class="card"><h3 style="margin-top:0">Inventario neto (stock − adeudado)</h3>${grafico(neto, { xmax: M, titulo: 'Inventario neto' })}</div>
+   <div class="card"><h3 style="margin-top:0">Efecto Látigo: demanda vs pedidos</h3>${grafico(ped, { xmax: M, titulo: 'Efecto Látigo' })}</div></div>
+  <div class="card"><div class="row sp"><h3 style="margin:0">Adeudado vs pendientes de recepción</h3><select id="reprol" data-chg="repRol">${[1, 2, 3, 4].map(i => `<option value="${i}" ${i === rol ? 'selected' : ''}>${rolNombre(i)}</option>`).join('')}</select></div>
+   ${grafico([{ n: 'Adeudado (Pendientes)', c: COLORES[1], v: serieRol(rows, M, 'pendientes', rol) }, { n: 'PendientesDeRecepcion', c: COLORES[0], d: '6 3', v: serieRol(rows, M, 'pendientes_de_recepcion', rol) }], { xmax: M, titulo: 'Pendientes' })}</div>
+  <div class="grid g2"><div class="card"><h3 style="margin-top:0">Índice Bullwhip y costo total</h3><table><tr><th class="l">Rol</th><th>BullwhipRatio</th><th>Costo acumulado</th></tr>
+   ${[1, 2, 3, 4].map(i => `<tr><td class="l">${rolNombre(i)}</td><td>${bw[i - 1] == null ? 'N/A' : num(Math.round(bw[i - 1] * 100) / 100)}</td><td>${usd(rows[M][i].costo_acumulado)}</td></tr>`).join('')}
+   <tr><th class="l">CostoTotalCadena</th><th></th><th>${usd(tot)}</th></tr></table></div>
+   <div class="card"><h3 style="margin-top:0">Contra los costos de referencia (benchmarks)</h3><table><tr><th class="l">Política</th><th>Total cadena</th><th>Por ronda</th><th>Diferencia de tu sala</th></tr>
+   <tr><td class="l">Pedido constante</td><td>${usd(bm.constante.total)}</td><td>${usd(bm.constante.total / M)}</td><td>${tot > bm.constante.total ? '+' : ''}${usd(tot - bm.constante.total)}</td></tr>
+   <tr><td class="l">Eco exacto</td><td>${usd(bm.eco.total)}</td><td>${usd(bm.eco.total / M)}</td><td>${tot > bm.eco.total ? '+' : ''}${usd(tot - bm.eco.total)}</td></tr></table>
+   <p class="muted">Config. estándar de 36 rondas: constante $2.418,00 · eco exacto $210,00. El «Bot con ajuste desactivado» (rezago de 1 ronda) es otra política y da $792,00.</p></div></div>
+  <div class="card"><h3 style="margin-top:0">Comparación de salas</h3><div class="scroll"><table><tr><th class="l">Sala</th><th class="l">Estado</th><th class="l">Perfil</th><th>Bots</th><th>% órdenes automáticas</th><th>Costo total</th><th class="l">Clasificación</th></tr>
+   ${comp.map(z => `<tr><td class="l">${esc(z.x.nombre)}</td><td class="l">${ESTADOS[z.x.estado]}</td><td class="l">${esc(z.x.perfil_reglas)}</td><td>${nBots(z.x.id)}</td><td>${z.pct}%</td><td>${usd(z.tot)}${z.x.estado === 'finalizada' && z.tot === mn ? ' 🏆 menor' : ''}${z.x.estado === 'finalizada' && z.tot === mx && mx !== mn ? ' ⚠ mayor' : ''}</td><td class="l">${esc(z.cls)}</td></tr>`).join('')}</table></div></div>
+  <div class="card"><h3 style="margin-top:0">Resumen semanal – ${rolNombre(rol)}</h3>${tablaHist('tb_res', ['t', 'Recibido', 'Demanda', 'Despachado', 'Stock', 'Adeudado', 'Pend. recepción', 'Pedido', 'C. stock', 'C. adeudado', 'C. semanal', 'C. acum.'],
+    rows.slice(1, M + 1).map(f => { const x = f[rol]; return [x.t, x.unidades_recibidas, x.demanda, x.pedidos_salientes, x.inventario, x.pendientes, x.pendientes_de_recepcion, c.ord[x.t][rol], usd(x.costo_inventario), usd(x.costo_pendiente), usd(x.costo_semanal), usd(x.costo_acumulado)]; }))}</div>`;
+};
+/* =====================================================================
+   ACCIONES, BARRA DEMO Y ARRANQUE
+   ===================================================================== */
+async function mutar(fn) {
+  if (APP.busy) return; APP.busy = true;
+  try { await fn(); } catch (e) { toast('Error: ' + e.message, 'err'); console.error(e); }
+  finally { APP.busy = false; try { await refrescar(); } catch (e) { console.error(e); } render(); }
+}
+const sidDe = el => Number(el.dataset.sid);
+function irA(v) { APP.vista = v; APP.lectura = v === 'jugador' ? APP.lectura : null; window.scrollTo(0, 0); }
+function iniciarCfg(sid) { APP.cfg = nuevaCfg(sid); APP.cfg.k = APP.cfg.p.umbral_k; APP.cfg.bots = APP.cfg.p.bots_ajuste_on; APP.salaId = sid; }
+function pantallaJugador() {
+  const a = miAsiento(); if (!a) return 'lobby';
+  return ['en_curso', 'pausada', 'finalizada'].includes(salaDe(a.sala_id).estado) ? 'jugador' : 'lobby';
+}
+const ACT = {
+  salir() { APP.yo = null; APP.lectura = null; APP.salaId = null; APP.pinPedido = false; guardarYo(); irA('acceso'); render(); },
+  loginAdmin() {
+    const em = norm($('#em').value), pw = $('#pw').value, d = DEMO_DOCENTES[em];
+    APP.draft = { em: $('#em').value };
+    if (!d || pw !== DEMO_PASS) { toast('Correo o contraseña incorrectos. Usá las credenciales de demostración.', 'err'); return; }
+    APP.yo = { tipo: 'admin', nombre: d.nombre, permiso: d.permiso }; APP.permiso = d.permiso; guardarYo(); irA('admin'); render();
+  },
+  entrarJugador() {
+    const cod = $('#cod').value.trim(), nom = $('#nom').value.trim().replace(/\s+/g, ' '), pinEl = $('#pin');
+    APP.draft = { cod, nom };
+    if (norm(cod) !== norm(partida().codigo)) { toast('Código de partida inexistente.', 'err'); return; }
+    if (!nom) { toast('Ingresá un nombre o alias.', 'err'); return; }
+    const dup = APP.D.asientos.find(a => norm(a.nombre_jugador) === norm(nom) && !a.estado_asiento.startsWith('bot_i'));
+    if (dup) {
+      if (!pinEl) { APP.pinPedido = true; toast('Este nombre ya está en uso', 'err'); render(); return; }
+      if (pinEl.value !== dup.pin) { toast('PIN incorrecto.', 'err'); return; }
+      if (dup.estado_asiento === 'bot_abandono') { toast('Tu asiento fue reasignado a un bot por inactividad; solicitá autorización al docente.', 'err'); return; }
+      APP.yo = { tipo: 'jugador', nombre: dup.nombre_jugador }; APP.pinPedido = false; guardarYo(); irA(pantallaJugador()); render(); return;
+    }
+    APP.yo = { tipo: 'jugador', nombre: nom }; APP.salaId = null; APP.pinPedido = false; guardarYo(); irA('lobby'); render();
+  },
+  irAdmin() { APP.lectura = null; irA('admin'); render(); },
+  irLobby() { irA('lobby'); render(); },
+  irJugador() { irA(pantallaJugador()); render(); },
+  irReportes(el) { if (el.dataset.sid) APP.repSala = sidDe(el); irA('reportes'); render(); },
+  irConfig(el) { iniciarCfg(sidDe(el)); irA('config'); render(); },
+  irConfigPartida() {
+    const g = JSON.parse(JSON.stringify(ajustesBase().general));
+    APP.cfg = { general: true, p: g, perfil: g.perfil_reglas, pos: g.pos_visible, pend: g.pendientes_visibles,
+      k: partida().umbral_k, bots: partida().bots_ajuste_on, errs: [] };
+    irA('configGeneral'); render();
+  },
+  guardarGeneral() {
+    if (!puedeOperar()) return;
+    leerCfg();
+    const C = APP.cfg, meta = ajustesBase(), g = valoresCfg(C);
+    { const pf = PERFILES[g.perfil_reglas]; if (pf && (pf.dt !== g.dt || pf.dp !== g.dp || pf.pos !== C.pos || pf.pend !== C.pend)) g.perfil_reglas = 'Personalizado'; }
+    C.errs = validarCfg(C);
+    if (C.errs.length) { render(); window.scrollTo(0, 0); return; }
+    const salas = APP.D.salas.filter(s => s.estado === 'lobby');
+    mutar(async () => {
+      let guardadas = 0;
+      try {
+        for (const s of salas) {
+          const actual = APP.D.parametros_snapshot.find(p => p.sala_id === s.id);
+          const parametros = { ...actual };
+          for (const k of CAMPOS_HEREDADOS) {
+            if (!['perfil_reglas','pos_visible','pendientes_visibles'].includes(k)) parametros[k] = g[k];
+          }
+          parametros.umbral_k = C.k;
+          parametros.bots_ajuste_on = C.bots;
+          const r = await db.guardarParametros(s.id, parametros);
+          if (r.error) throw new Error(r.error.message);
+          const sr = await db.actualizarSala(s.id, { perfil_reglas: g.perfil_reglas, pos_visible: g.pos_visible, pendientes_visibles: g.pendientes_visibles });
+          if (sr.error) throw new Error(sr.error.message);
+          guardadas++;
+        }
+        const pr = await db.actualizarPartida(partida().id, { umbral_k: C.k, bots_ajuste_on: C.bots });
+        if (pr.error) throw new Error(pr.error.message);
+        meta.general = g;
+        meta.excepciones = {};
+        guardarMetadatos(meta);
+        await bitacora(null, 'configuracion', 'Ajustes generales aplicados a todas las salas en lobby');
+      } catch (e) { throw new Error('Se actualizaron ' + guardadas + ' de ' + salas.length + ' salas. ' + e.message); }
+      toast('Ajustes generales aplicados a todas las salas en lobby.', 'ok'); irA('admin');
+    });
+  },
+  heredarGeneral() {
+    const sid = APP.cfg.sid, g = JSON.parse(JSON.stringify(ajustesBase().general));
+    APP.cfg = { sid, p: g, perfil: g.perfil_reglas, pos: g.pos_visible, pend: g.pendientes_visibles,
+      k: partida().umbral_k, bots: partida().bots_ajuste_on, errs: [] };
+    render();
+  },
+  abrirLobby(el) { APP.salaId = sidDe(el); irA('lobby'); render(); },
+  async verBitacora() {
+    const b = [...APP.D.bitacora].sort((x, y) => String(y.creado_en).localeCompare(String(x.creado_en)));
+    await modal('Bitácora del equipo docente', `<div class="scroll"><table><tr><th class="l">Fecha</th><th class="l">Docente</th><th class="l">Sala</th><th class="l">Acción</th><th class="l">Detalle</th></tr>${b.map(x => `<tr><td class="l">${new Date(x.creado_en).toLocaleString('es-AR')}</td><td class="l">${esc(x.usuario_docente)}</td><td class="l">${x.sala_id ? esc((salaDe(x.sala_id) || {}).nombre || x.sala_id) : '—'}</td><td class="l">${esc(x.accion)}</td><td class="l">${esc(x.detalle)}</td></tr>`).join('')}</table></div>`);
+  },
+  tab(el) { APP.tab = el.dataset.k; render(); },
+  lobbyTab(el) { APP.lobbyTab = el.dataset.k; render(); },
+  elegirSala(el) { APP.salaId = sidDe(el); render(); },
+  salaAzar() {
+    const l = APP.D.salas.filter(s => s.estado === 'lobby' && asientosDe(s.id).length < 4);
+    if (!l.length) { toast('No hay salas con lugar disponible.', 'err'); return; }
+    APP.salaId = l[Math.floor(Math.random() * l.length)].id; render();
+  },
+  salirSala() { APP.salaId = null; const a = miAsiento(); if (a && salaDe(a.sala_id).estado === 'lobby') mutar(async () => { await db.liberarAsiento(a.id); }); else render(); },
+  rolAzar(el) {
+    const sid = sidDe(el), libres = [1, 2, 3, 4].filter(i => !asiento(sid, i));
+    if (!libres.length) { toast('No quedan roles libres.', 'err'); return; }
+    ACT.tomarRol({ dataset: { sid, rol: libres[Math.floor(Math.random() * libres.length)] } });
+  },
+  tomarRol(el) {
+    const sid = Number(el.dataset.sid), rol = Number(el.dataset.rol);
+    mutar(async () => {
+      const s = salaDe(sid); if (s.estado !== 'lobby') { toast('Partida en curso o sala llena, no es posible unirse.', 'err'); return; }
+      const previo = APP.D.asientos.find(a => norm(a.nombre_jugador) === norm(APP.yo.nombre) && !a.estado_asiento.startsWith('bot_i'));
+      if (previo) { if (previo.sala_id === sid && previo.rol === rol) return; await db.liberarAsiento(previo.id); }   // unicidad de asiento (R86)
+      const pin = previo && previo.pin ? previo.pin : String(1000 + Math.floor(Math.random() * 9000));
+      const r = await db.tomarAsiento({ sala_id: sid, rol, nombre_jugador: APP.yo.nombre, pin, estado_asiento: 'humano_activo', ausencias_consecutivas: 0 });
+      if (r.error) { toast('Ese asiento ya fue tomado por otro jugador.', 'err'); if (previo) await db.tomarAsiento(previo); return; }
+      APP.salaId = sid; toast('Elegiste el rol ' + rolNombre(rol), 'ok');
+    });
+  },
+  guardarCompania(el) { const v = $('#comp').value.trim(); mutar(async () => { await actualizarSalaLocal(sidDe(el), { nombre_compania: v || null }); toast('Nombre guardado', 'ok'); }); },
+  completarBotsSala(el) { mutar(async () => { const n = await completarBots(sidDe(el)); toast(n ? `Se completaron ${n} rol(es) con bots.` : 'No hay roles libres.', n ? 'ok' : ''); }); },
+  liberar(el) { mutar(async () => { await db.liberarAsiento(Number(el.dataset.id)); await bitacora(sidDe(el), 'liberar_asiento', 'Asiento liberado en ' + salaDe(sidDe(el)).nombre); }); },
+  iniciar(el) { mutar(async () => { const sid = sidDe(el); if (await iniciarSala(sid)) { toast('Sala iniciada', 'ok'); } }); },
+  pausar(el) { mutar(async () => { await setEstadoSala(sidDe(el), 'pausada', 'pausa', 'Pausa de ' + salaDe(sidDe(el)).nombre); }); },
+  reanudar(el) { mutar(async () => { await setEstadoSala(sidDe(el), 'en_curso', 'reanudacion', 'Reanudación de ' + salaDe(sidDe(el)).nombre); }); },
+  async finalizar(el) {
+    const sid = sidDe(el);
+    if (!await confirmar('Finalizar sala', 'Se bloquean nuevas órdenes y el análisis incluirá solo las rondas completadas. ¿Finalizar ' + esc(salaDe(sid).nombre) + '?', 'Finalizar')) return;
+    mutar(async () => { await setEstadoSala(sid, 'finalizada', 'finalizacion', 'Cierre anticipado de ' + salaDe(sid).nombre + ' (rondas completadas: ' + calc(sid).M + ')'); });
+  },
+  async reiniciar(el) {
+    const sid = sidDe(el);
+    const r = await modal('Reiniciar sala', `<p>Se vuelve al lobby y se archiva el intento anterior (se pierden pedidos y resultados de esta sala). Podés descargar una copia antes.</p><button class="btn sec mini" data-act="json" data-sid="${sid}">⬇ Descargar copia (JSON)</button>`, [{ t: 'Cancelar', c: 'sec', v: false }, { t: 'Reiniciar', c: 'mal', v: true }].map(x => x));
+    if (!r) return;
+    mutar(async () => { await reiniciarSala(sid); toast('Sala reiniciada', 'ok'); });
+  },
+  forzar(el) { mutar(async () => { const sid = sidDe(el); await forzarCierre(sid, 'forzada_admin'); await bitacora(sid, 'cierre_forzado', 'Cierre forzado de ronda en ' + salaDe(sid).nombre); toast('Ronda cerrada', 'ok'); }); },
+  async botDef(el) {
+    const sid = sidDe(el), rol = Number(el.dataset.rol);
+    if (!await confirmar('Pasar a bot definitivo', `El rol ${rolNombre(rol)} pasará a ser operado por un bot de forma permanente.`, 'Pasar a bot')) return;
+    mutar(async () => { await actualizarAsientoLocal(asiento(sid, rol), { estado_asiento: 'bot_abandono' }); await bitacora(sid, 'bot_definitivo', `Rol ${rolNombre(rol)} pasó a bot definitivo`); await cerrarSiCorresponde(sid); });
+  },
+  regreso(el) { const sid = sidDe(el), rol = Number(el.dataset.rol); mutar(async () => { await actualizarAsientoLocal(asiento(sid, rol), { estado_asiento: 'humano_activo', ausencias_consecutivas: 0 }); await bitacora(sid, 'reincorporacion', `Reincorporación del rol ${rolNombre(rol)}`); toast('Regreso autorizado', 'ok'); }); },
+  async completarTodasBots() {
+    if (!puedeOperar()) return;
+    const salas = APP.D.salas.filter(s => s.estado === 'lobby' && asientosDe(s.id).length < 4);
+    if (!salas.length) { toast('No hay roles libres en salas en lobby.'); return; }
+    if (!await confirmar('Completar con bots', 'Se ocuparán los roles libres de ' + salas.length + ' sala(s) en lobby. Los jugadores actuales conservarán sus roles.', 'Completar salas')) return;
+    mutar(async () => {
+      let total = 0;
+      for (const s of salas) {
+        const actuales = await db.getSalas(partida().id);
+        if (actuales.find(x => x.id === s.id)?.estado === 'lobby') total += await completarBots(s.id);
+      }
+      toast('Se completaron ' + total + ' rol(es) con bots.', 'ok');
+    });
+  },
+  async todas(el) {
+    const op = el.dataset.op, de = { pausar: ['en_curso', 'pausada'], reanudar: ['pausada', 'en_curso'], finalizar: [null, 'finalizada'] }[op];
+    if (op === 'finalizar' && !await confirmar('Finalizar todas las salas', 'Se finalizarán todas las salas en curso o pausadas.', 'Finalizar todas')) return;
+    mutar(async () => { for (const s of APP.D.salas) if (op === 'finalizar' ? ['en_curso', 'pausada'].includes(s.estado) : s.estado === de[0]) await setEstadoSala(s.id, de[1], op, `${op} (todas las salas): ${s.nombre}`); toast('Listo', 'ok'); });
+  },
+  async eliminarSala(el) {
+    const sid = sidDe(el), s = salaDe(sid);
+    if (!esTitular() || !s || s.estado !== 'lobby') return;
+    if (!await confirmar('Eliminar sala', 'Se eliminará ' + esc(s.nombre) + ' y sus asientos y configuración. Esta acción no se puede deshacer.', 'Eliminar sala')) return;
+    mutar(async () => {
+      const actuales = await db.getSalas(partida().id);
+      const actual = actuales.find(x => x.id === sid);
+      if (!actual || actual.estado !== 'lobby') throw new Error('La sala ya no está disponible para eliminar.');
+      const comprobar = r => { if (r.error) throw new Error(r.error.message); };
+      comprobar(await db.be.update('bitacora', { sala_id: sid }, { sala_id: null }));
+      for (const tabla of ['ordenes','rondas_rol','asientos','parametros_snapshot']) {
+        comprobar(await db.be.remove(tabla, { sala_id: sid }));
+      }
+      comprobar(await db.be.remove('salas', { id: sid }));
+      if (APP.salaId === sid) APP.salaId = null;
+      if (APP.demoSala === sid) APP.demoSala = null;
+      if (APP.repSala === sid) APP.repSala = null;
+      await bitacora(null, 'eliminar_sala', 'Sala eliminada: ' + actual.nombre);
+      toast('Sala eliminada', 'ok');
+    });
+  },
+  crearSala() {
+    mutar(async () => {
+      const g = ajustesBase().general;
+      let n = APP.D.salas.length + 1; while (APP.D.salas.some(s => s.nombre === 'Sala ' + n)) n++; const r = await db.crearSala({ partida_id: partida().id, nombre: 'Sala ' + n, estado: 'lobby', ronda_actual: 0, perfil_reglas: g.perfil_reglas, pos_visible: g.pos_visible, pendientes_visibles: g.pendientes_visibles, nombre_compania: null });
+      if (r.error) throw new Error(r.error.message);
+      const p = g; await db.guardarParametros(r.data.id, { n_rondas: p.n_rondas, dt: p.dt, dp: p.dp, costo_stock: p.costo_stock, costo_pendiente: p.costo_pendiente, inventario_inicial: p.inventario_inicial, pedidos_inicial: p.pedidos_inicial, max_orden: p.max_orden, demanda_inicial: p.demanda_inicial, saltos: p.saltos, umbral_k: partida().umbral_k, bots_ajuste_on: partida().bots_ajuste_on, temporizador_config: p.temporizador_config, restricciones: p.restricciones });
+      toast('Sala creada', 'ok');
+    });
+  },
+  verComo(el) { APP.lectura = { sid: sidDe(el), rol: Number(el.dataset.rol) }; APP.tab = 'tablero'; irA('jugador'); render(); },
+  async confirmarPedido() {
+    const a = miAsiento(); if (!a || APP.lectura) return;
+    const s = salaDe(a.sala_id), c = calc(a.sala_id), t = s.ronda_actual, v = $('#pedido').value.trim();
+    if (!/^\d+$/.test(v)) { toast('Ingresá un número entero mayor o igual a 0.', 'err'); return; }
+    const ped = Number(v); if (ped > c.p.max_orden) { toast(`El pedido supera el máximo permitido (${c.p.max_orden}). Revisá el número.`, 'err'); return; }
+    if (s.estado !== 'en_curso') { toast('La sala no está en curso.', 'err'); return; }
+    const previa = t > 1 ? c.ord[t - 1][a.rol] : c.p.pedidos_inicial;
+    if (ordenAtipica(previa, ped) && !await confirmar('Pedido muy distinto al anterior', `Tu pedido anterior fue <b>${previa}</b> y ahora ingresás <b>${ped}</b>. ¿Es correcto?`, 'Sí, confirmar')) return;
+    if (APP.busy) return;
+    $('#pedido').disabled = true;
+    mutar(async () => {
+      const r = await registrarOrden(a.sala_id, a.rol, t, ped, 'manual');
+      if (!r.ok) { toast(r.dup ? 'Ya registraste un pedido en esta ronda.' : 'No se pudo registrar el pedido.', 'err'); return; }
+      await actualizarAsientoLocal(a, { estado_asiento: 'humano_activo', ausencias_consecutivas: 0 });
+      await cerrarSiCorresponde(a.sala_id); toast('Pedido registrado', 'ok');
+    });
+  },
+  async copiar(el) { const t = document.getElementById(el.dataset.t); const ok = await copiarTexto(tablaATsv(t)); toast(ok ? 'Tabla copiada: pegala en Excel' : 'No se pudo copiar', ok ? 'ok' : 'err'); },
+  csv(el) { exportarCSV(sidDe(el)); }, json(el) { exportarJSON(sidDe(el)); },
+  addSalto() { leerCfg(); const u = APP.cfg.p.saltos; u.push({ semana: Math.min(APP.cfg.p.n_rondas, (u[u.length - 1].semana || 1) + 5), demanda: u[u.length - 1].demanda }); render(); },
+  quitarSalto(el) { leerCfg(); APP.cfg.p.saltos.splice(Number(el.dataset.k), 1); render(); },
+  guardarCfg() {
+    if (!puedeOperar()) { toast('Tu permiso es de solo lectura.', 'err'); return; }
+    leerCfg(); const C = APP.cfg; C.errs = validarCfg(C);
+    if (C.errs.length) { render(); window.scrollTo(0, 0); return; }
+    mutar(async () => {
+      const meta = ajustesBase();
+      const p = C.p; let perfil = C.perfil; const pf = PERFILES[perfil];
+      if (pf && (pf.dt !== p.dt || pf.dp !== p.dp || pf.pos !== C.pos || pf.pend !== C.pend)) perfil = 'Personalizado';
+      await db.guardarParametros(C.sid, { n_rondas: p.n_rondas, dt: p.dt, dp: p.dp, costo_stock: p.costo_stock, costo_pendiente: p.costo_pendiente, inventario_inicial: p.inventario_inicial, pedidos_inicial: p.pedidos_inicial,
+        max_orden: p.max_orden, demanda_inicial: p.demanda_inicial, saltos: p.saltos, umbral_k: C.k, bots_ajuste_on: C.bots, temporizador_config: p.temporizador_config, restricciones: p.restricciones });
+      await actualizarSalaLocal(C.sid, { perfil_reglas: perfil, pos_visible: C.pos, pendientes_visibles: C.pend });
+
+      const valores = { ...valoresCfg(C), perfil_reglas: perfil };
+      meta.excepciones[C.sid] = CAMPOS_HEREDADOS.filter(k => !igualAjuste(valores[k], meta.general[k]));
+      guardarMetadatos(meta);
+      await bitacora(C.sid, 'configuracion', 'Configuración guardada en ' + salaDe(C.sid).nombre);
+      toast('Configuración guardada', 'ok'); APP.cfg = null; irA('admin');
+    });
+  },
+  demoToggle() { APP.demoOpen = !APP.demoOpen; document.body.classList.toggle('demo-open', APP.demoOpen); renderDemo(); },
+  demoIr(el) {
+    const v = el.dataset.v, sid = APP.demoSala || APP.D.salas[0].id;
+    if (v === 'acceso') { APP.lectura = null; irA('acceso'); }
+    else if (v === 'admin' || v === 'config' || v === 'reportes') {
+      if (!APP.yo || APP.yo.tipo !== 'admin') { const d = Object.values(DEMO_DOCENTES).find(x => x.permiso === APP.permiso); APP.yo = { tipo: 'admin', nombre: d.nombre, permiso: d.permiso }; }
+      if (v === 'config') iniciarCfg(sid);
+      if (v === 'reportes') APP.repSala = null;
+      irA(v);
+    } else if (v === 'lobby') { APP.salaId = sid; if (!APP.yo) APP.yo = { tipo: 'admin', nombre: 'Prof. Pérez', permiso: APP.permiso }; irA('lobby'); }
+    else if (v === 'jugador') { ACT.demoRol({ dataset: { rol: 1 } }); return; }
+    render();
+  },
+  demoRol(el) {
+    const sid = APP.demoSala || APP.D.salas[0].id, rol = Number(el.dataset.rol), s = salaDe(sid), a = asiento(sid, rol);
+    if (s.estado === 'lobby') { toast('La sala está en lobby: iniciala (o usá "Estado de la sala → En curso") para ver el tablero.', 'err'); APP.salaId = sid; APP.yo = { tipo: 'jugador', nombre: (a && !a.estado_asiento.startsWith('bot') ? a.nombre_jugador : 'Demo'), demo: { sid, rol } }; irA('lobby'); render(); return; }
+    if (!a) { toast('Ese rol está libre.', 'err'); return; }
+    APP.lectura = null; APP.yo = { tipo: 'jugador', nombre: a.nombre_jugador, demo: { sid, rol } }; APP.salaId = sid; APP.tab = 'tablero'; irA('jugador'); render();
+  },
+  demoAdmin() { const d = Object.values(DEMO_DOCENTES).find(x => x.permiso === APP.permiso); APP.yo = { tipo: 'admin', nombre: d.nombre, permiso: d.permiso }; irA('admin'); render(); },
+  demoVisor() { ACT.visorBD(); },
+  async visorBD() {
+    const bloques = [];
+    for (const t of TABLAS) {
+      const f = await db.listarTabla(t); const cols = f.length ? Object.keys(f[0]) : [];
+      bloques.push(`<details ${t === 'salas' ? 'open' : ''}><summary><b>${t}</b> (${f.length} filas)</summary><div class="scroll"><table><tr>${cols.map(k => `<th class="l">${k}</th>`).join('')}</tr>${f.slice(0, 80).map(r => `<tr>${cols.map(k => `<td class="l">${esc(typeof r[k] === 'object' ? JSON.stringify(r[k]) : r[k])}</td>`).join('')}</tr>`).join('')}</table></div>${f.length > 80 ? `<div class="muted">Mostrando 80 de ${f.length}</div>` : ''}</details>`);
+    }
+    await modal('Visor de la mini base de datos · ' + (db.modo === 'supabase' ? 'Conectado a Supabase' : 'Modo Local (sin Supabase)'), bloques.join(''));
+  },
+  demoSimular() {
+    const sid = APP.demoSala || APP.D.salas[0].id, s = salaDe(sid);
+    if (s.estado !== 'en_curso') { toast('La sala tiene que estar "En curso" (ahora: ' + ESTADOS[s.estado] + ').', 'err'); return; }
+    mutar(async () => { await forzarCierre(sid, 'forzada_admin'); await bitacora(sid, 'simulacion_demo', 'Ronda simulada con bots desde el Modo Demo'); toast('Se simuló 1 ronda', 'ok'); });
+  },
+  demoSimularTodo() {
+    const sid = APP.demoSala || APP.D.salas[0].id;
+    if (salaDe(sid).estado !== 'en_curso') { toast('La sala tiene que estar "En curso".', 'err'); return; }
+    mutar(async () => { let n = 0; while (salaDe(sid).estado === 'en_curso' && n++ < 120) await forzarCierre(sid, 'forzada_admin'); await bitacora(sid, 'simulacion_demo', 'Simulación completa desde el Modo Demo'); toast('Simulación terminada', 'ok'); });
+  },
+  async demoReset() {
+    if (!await confirmar('Restablecer datos de demo', 'Se borran los cambios y se vuelven a cargar las 4 salas de ejemplo.', 'Restablecer')) return;
+    mutar(async () => { const r = await db.restablecerDemo(); if (r.error) throw new Error(r.error.message); APP.lectura = null; APP.cfg = null; APP.tel = {}; try { Object.keys(localStorage).filter(k => k.startsWith('beergame_ajustes_')).forEach(k => localStorage.removeItem(k)); } catch (e) {} toast('Datos de demo restablecidos', 'ok'); });
+  },
+  demoEstado() {
+    const sid = APP.demoSala || APP.D.salas[0].id, nuevo = $('#d_est').value, s = salaDe(sid);
+    if (nuevo === s.estado) return;
+    mutar(async () => {
+      if (nuevo === 'lobby') { await reiniciarSala(sid); }
+      else if (nuevo === 'en_curso') {
+        if (s.estado === 'lobby') { await completarBots(sid); if (!await iniciarSala(sid)) return; }
+        else if (s.estado === 'pausada') await setEstadoSala(sid, 'en_curso', 'reanudacion', 'Reanudación (Modo Demo)');
+        else { toast('Para repetir una sala finalizada usá "Lobby" (reinicia).', 'err'); return; }
+      } else if (nuevo === 'pausada') { if (s.estado !== 'en_curso') { toast('Solo se puede pausar una sala en curso.', 'err'); return; } await setEstadoSala(sid, 'pausada', 'pausa', 'Pausa (Modo Demo)'); }
+      else if (nuevo === 'finalizada') { if (s.estado === 'lobby') { toast('Una sala en lobby no se puede finalizar.', 'err'); return; } await setEstadoSala(sid, 'finalizada', 'finalizacion', 'Finalización (Modo Demo)'); }
+      toast('Estado actualizado', 'ok');
+    });
+  }
+};
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]'); if (!el || el.disabled) return;
+  const f = ACT[el.dataset.act]; if (f) f(el, e);
+});
+document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.nodo[data-act], .tab[data-act]')) { e.preventDefault(); e.target.click(); } });
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.id === 'festado') { APP.filtro.estado = t.value; render(); }
+  else if (t.id === 'd_sala') { APP.demoSala = Number(t.value); renderDemo(); }
+  else if (t.id === 'd_perm') { APP.permiso = t.value; const d = Object.values(DEMO_DOCENTES).find(x => x.permiso === t.value); if (APP.yo && APP.yo.tipo === 'admin') { APP.yo.nombre = d.nombre; APP.yo.permiso = t.value; } render(); }
+  else if (t.dataset && t.dataset.chg === 'repSala') { APP.repSala = Number(t.value); render(); }
+  else if (t.dataset && t.dataset.chg === 'repRol') { APP.repRol = Number(t.value); render(); }
+  else if (t.dataset && t.dataset.chg === 'perfil') { leerCfg(); const pf = PERFILES[t.value]; if (pf) { APP.cfg.p.dt = pf.dt; APP.cfg.p.dp = pf.dp; APP.cfg.pos = pf.pos; APP.cfg.pend = pf.pend; } render(); }
+});
+document.addEventListener('input', e => {
+  if (e.target.id === 'cf_n') {
+    const n = Number(e.target.value), duracion = $('#cf_duracion');
+    if (duracion) duracion.value = Number.isInteger(n) && n >= 1 && n <= 100
+      ? 'alrededor de ' + duracionAproximada(n) + ' semanas' : 'Ingresá entre 1 y 100 rondas';
+  }
+  if (e.target.id === 'busca') { APP.filtro.q = e.target.value; const pos = e.target.selectionStart; render(); const n = $('#busca'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }
+});
+
+function renderDemo() {
+  if (APP.D && !APP.D.salas.length) { document.getElementById('demo').innerHTML = ''; return; }
+  const d = $('#demo'); if (!APP.D) { d.innerHTML = ''; return; }
+  if (!APP.demoOpen) { d.innerHTML = '<div class="demo"><button class="btn" data-act="demoToggle">🧭 Modo Demo</button></div>'; return; }
+  const sid = APP.demoSala || APP.D.salas[0].id, s = salaDe(sid);
+  d.innerHTML = `<div class="demo"><div class="row sp"><b>🧭 Modo Demo / Navegador del prototipo</b><button class="btn sec" data-act="demoToggle">Plegar</button></div>
+  <div class="muted" style="color:#cdbfee">No es parte del juego: sirve para saltar entre pantallas. Datos: ${db.modo === 'supabase' ? 'Supabase' : 'local (este navegador)'}.</div>
+  <div class="cuerpo">
+   <div><label>Ir a la pantalla</label><div class="row">${[['acceso', '1 Acceso'], ['admin', '2 Admin'], ['config', '3 Config'], ['lobby', '4 Lobby'], ['jugador', '5 Jugador'], ['reportes', '6 Reportes']].map(([v, t]) => `<button class="btn sec" data-act="demoIr" data-v="${v}">${t}</button>`).join('')}</div></div>
+   <div><label for="d_sala">Sala</label><select id="d_sala">${APP.D.salas.map(x => `<option value="${x.id}" ${x.id === sid ? 'selected' : ''}>${esc(x.nombre)}</option>`).join('')}</select></div>
+   <div><label>Ver como</label><div class="row"><button class="btn sec" data-act="demoAdmin">Admin</button>${[1, 2, 3, 4].map(i => `<button class="btn sec" data-act="demoRol" data-rol="${i}">${ROLES[i - 1].slice(0, 4)}.</button>`).join('')}</div></div>
+   <div><label for="d_perm">Permiso docente simulado</label><select id="d_perm">${['titular', 'operador', 'observador'].map(x => `<option value="${x}" ${APP.permiso === x ? 'selected' : ''}>${x}</option>`).join('')}</select></div>
+   <div><label for="d_est">Estado de la sala</label><div class="row"><select id="d_est">${Object.keys(ESTADOS).map(x => `<option value="${x}" ${s.estado === x ? 'selected' : ''}>${ESTADOS[x]}</option>`).join('')}</select><button class="btn" data-act="demoEstado">Aplicar</button></div></div>
+   <div><label>Motor</label><div class="row"><button class="btn ok" data-act="demoSimular" title="Completa las órdenes faltantes (bots y repetición de pedido) y cierra la ronda">▶ Simular 1 ronda (con bots)</button><button class="btn sec" data-act="demoSimularTodo">⏩ Hasta el final</button></div></div>
+   <div><label>Datos</label><div class="row"><button class="btn sec" data-act="demoVisor">🗄 Visor de la BD</button><button class="btn mal" data-act="demoReset">Restablecer datos de demo</button></div></div>
+  </div></div>`;
+}
+
+/* ---------- Sincronización periódica y temporizador ---------- */
+async function sondeo() {
+  if (APP.busy || !APP.D || document.querySelector('#modales .overlay')) return;
+  if (['acceso', 'config'].includes(APP.vista)) return;
+  const ae = document.activeElement; if (ae && ['INPUT', 'SELECT', 'TEXTAREA'].includes(ae.tagName)) return;
+  try {
+    const firma = () => JSON.stringify([APP.D.salas, APP.D.asientos, APP.D.ordenes.length, APP.D.parametros_snapshot]);
+    const f0 = APP.firma || firma();
+    await refrescar(); const f = firma();
+    APP.firma = f; if (f !== f0) render();
+  } catch (e) { /* sin conexión: se reintenta */ }
+}
+function tick() {
+  if (APP.vista !== 'jugador' || APP.lectura || APP.busy || !APP.D) return;
+  const a = miAsiento(); if (!a) return; const s = salaDe(a.sala_id); if (s.estado !== 'en_curso') return;
+  const c = calc(s.id), t = s.ronda_actual, lim = limiteTemporizador(c.p.temporizador_config, t); if (!lim) return;
+  const key = s.id + '-' + t; APP.tel[key] = (APP.tel[key] || 0) + 1;
+  const rest = Math.max(0, lim - APP.tel[key]), bar = $('#tbar'), lab = $('#tlabel');
+  if (bar) { bar.style.width = (100 * rest / lim) + '%'; bar.style.background = rest > 30 ? '#0072B2' : rest > 10 ? '#E69F00' : '#c0262d'; }
+  if (lab) lab.textContent = `Tiempo restante: ${Math.floor(rest / 60)}:${String(rest % 60).padStart(2, '0')}`;
+  if (rest === 0 && !APP.tel[key + 'x']) {
+    APP.tel[key + 'x'] = 1;
+    mutar(async () => { await forzarCierre(s.id, 'auto_timeout'); toast('Se aplicó un pedido automático por vencimiento del tiempo.', 'err'); });
+  }
+}
+/* ---------- Arranque ---------- */
+function conTimeout(p, ms, msg) {
+  return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(msg || 'Tiempo de espera agotado')), ms))]);
+}
+async function arrancar() {
+  // 1) Backend: si Supabase tarda o falla (típico en datos móviles), se pasa al modo local.
+  try {
+    await conTimeout(db.iniciar(), 8000, 'Supabase no respondió');
+    await conTimeout(refrescar(), 8000, 'Supabase no respondió');
+  } catch (e) {
+    db.be = Local; db.modo = 'local'; db.aviso = 'No se pudo conectar a Supabase (' + e.message + '). Se usa el modo local.';
+    try { await Local.init(); await refrescar(); }
+    catch (e2) {
+      // 2) Datos locales viejos o corruptos: se descartan y se reintenta con la demo limpia.
+      try { Object.keys(localStorage).filter(k => k.startsWith('beergame_')).forEach(k => localStorage.removeItem(k)); } catch (e3) {}
+      Local.T = null; await Local.init(); await refrescar();
+    }
+  }
+  try { const y = JSON.parse(localStorage.getItem('beergame_yo') || 'null'); if (y) { APP.yo = y; if (y.tipo === 'admin') { APP.permiso = y.permiso; APP.vista = 'admin'; } else APP.vista = miAsiento() ? pantallaJugador() : 'lobby'; } } catch (e) { /* sin sesión previa */ }
+  try { render(); }
+  catch (e) { // sesión guardada inconsistente: volver al acceso
+    APP.yo = null; APP.vista = 'acceso'; try { localStorage.removeItem('beergame_yo'); } catch (e4) {} render();
+  }
+  setInterval(sondeo, 5000); setInterval(tick, 1000);
+  if (db.aviso) toast(db.aviso, 'err');
+}
+function falloArranque(msg) {
+  const a = document.getElementById('app'); if (!a || a.dataset.listo) return;
+  a.innerHTML = '<div class="card"><h2>No se pudo iniciar el juego</h2><p>' + String(msg || 'La carga tardó demasiado.').replace(/[<>&]/g, '') + '</p><p>Probá recargar la página. Si sigue igual, borrá los datos locales del juego y se vuelve a empezar con la demo.</p><button class="btn" onclick="location.reload()">Recargar</button> <button class="btn sec" onclick="try{Object.keys(localStorage).filter(function(k){return k.indexOf(\'beergame_\')===0}).forEach(function(k){localStorage.removeItem(k)})}catch(e){};location.reload()">Borrar datos locales y recargar</button></div>';
+}
+window.addEventListener('error', e => toast('Error inesperado: ' + e.message, 'err'));
+arrancar().catch(e => falloArranque(e && e.message));
+setTimeout(() => falloArranque('La carga tardó demasiado.'), 20000);
+</script>
+</body>
+</html>
